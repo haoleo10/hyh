@@ -1,3 +1,6 @@
+-- RangeMin 原为 float UNSIGNED ZEROFILL，无法存储负的最小量程（如 5ADG001MN = -1.475），先改为有符号 float
+ALTER TABLE param_range MODIFY RangeMin FLOAT NULL DEFAULT NULL COMMENT '最小量程';
+
 INSERT INTO param_range (Id, BaseIsDelete, BaseCreateTime, BaseModifyTime, BaseCreatorId, BaseModifierId, BaseVersion, DotName, `Range`, RangeMin, Remark) VALUES
 (1031000000000000090, 0, NOW(), NOW(), 16508640061130151, 16508640061130151, 0, '5ACO001MD', 300, 0, ''),
 (1031000000000000091, 0, NOW(), NOW(), 16508640061130151, 16508640061130151, 0, '5ACO002MD', 300, 0, ''),
