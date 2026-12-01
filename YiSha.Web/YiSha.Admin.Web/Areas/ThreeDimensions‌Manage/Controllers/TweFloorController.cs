@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -56,6 +56,14 @@ namespace YiSha.Admin.Web.Areas.ThreeDimensions‌Manage.Controllers
         }
 
         public ActionResult ThreeRightView()
+        {
+            return View();
+        }
+
+        /// <summary>
+        /// 三层数据配置历史数据展示页（双列来源/测点/时间独立配置，滚动对比）
+        /// </summary>
+        public ActionResult ThreeDataConfigHistory()
         {
             return View();
         }

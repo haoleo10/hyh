@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -54,6 +54,20 @@ namespace YiSha.Business.ThreeDimensions‌Manage
         {
             TData<Param_RangeEntity> obj = new TData<Param_RangeEntity>();
             obj.Data = await param_RangeService.GetRangeEntity(dotName, Value);
+            if (obj.Data != null)
+            {
+                obj.Tag = 1;
+            }
+            return obj;
+        }
+
+        /// <summary>
+        /// 按点名同时查询量程和报警阈值（三层数据配置历史数据页面用）
+        /// </summary>
+        public async Task<TData<RangeThresholdModel>> GetRangeThreshold(string dotName)
+        {
+            TData<RangeThresholdModel> obj = new TData<RangeThresholdModel>();
+            obj.Data = await param_RangeService.GetRangeThreshold(dotName);
             if (obj.Data != null)
             {
                 obj.Tag = 1;

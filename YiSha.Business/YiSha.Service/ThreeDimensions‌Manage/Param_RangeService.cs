@@ -69,6 +69,34 @@ namespace YiSha.Service.ThreeDimensions‌Manage
             return param;
         }
 
+        /// <summary>
+        /// 按点名同时查询量程（param_range）和报警阈值（param_threshold），只读不写
+        /// </summary>
+        /// <param name="dotName">点名</param>
+        /// <returns>量程+阈值，未配置的字段为 null</returns>
+        public async Task<RangeThresholdModel> GetRangeThreshold(string dotName)
+        {
+            RangeThresholdModel model = new RangeThresholdModel();
+
+            var expression = ListFilter(dotName);
+            Param_RangeEntity rangeEntity = this.BaseRepository().IQueryable(expression).FirstOrDefault();
+            if (rangeEntity != null)
+            {
+                model.Range = rangeEntity.Range;
+                model.RangeMin = rangeEntity.RangeMin;
+            }
+
+            var expressionThreshold = LinqExtensions.True<param_ThresholdEntity>();
+            expressionThreshold = expressionThreshold.And(t => t.Rollcall == dotName);
+            param_ThresholdEntity thresholdEntity = this.BaseRepository().IQueryable(expressionThreshold).FirstOrDefault();
+            if (thresholdEntity != null)
+            {
+                model.Threshold = thresholdEntity.Value;
+            }
+
+            return await Task.FromResult(model);
+        }
+
 
         #endregion
 

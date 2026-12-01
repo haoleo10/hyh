@@ -1241,8 +1241,11 @@ namespace YiSha.Admin.WebApi.Controllers
                 }
                 else
                 {
-                    jsonA = "{\"sql\":\"select *  from " + pointA + " where time =" + DateTime.Parse(StartTimeA).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
-                    jsonB = "{\"sql\":\"select *  from " + pointB + " where time =" + DateTime.Parse(StartTimeB).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
+                    // 测点时间戳不一定对齐整秒（如 KNS 写在 .424 毫秒上），按 [t, t+1s) 区间匹配这一秒内的数据
+                    DateTime startTimeA = DateTime.Parse(StartTimeA);
+                    DateTime startTimeB = DateTime.Parse(StartTimeB);
+                    jsonA = "{\"sql\":\"select *  from " + pointA + " where time >=" + startTimeA.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeA.AddSeconds(1).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
+                    jsonB = "{\"sql\":\"select *  from " + pointB + " where time >=" + startTimeB.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeB.AddSeconds(1).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
 
 
                 }
@@ -1276,7 +1279,8 @@ namespace YiSha.Admin.WebApi.Controllers
                 List<DeviceMatchResult> deviceMatchResultsA = MatchFssAndReactorThree(jsonDataA);
                 List<DeviceMatchResult> deviceMatchResultsB = MatchFssAndReactorThree(jsonDataB);
 
-                for (int i = 0; i < deviceMatchResultsA.Count; i++)
+                // 两侧数量不一致时按下标配对会越界，只合并两侧都有的行
+                for (int i = 0; i < deviceMatchResultsA.Count && i < deviceMatchResultsB.Count; i++)
                 {
                     deviceMatchResultsA[i].Reactor_Path = deviceMatchResultsB[i].FSS_Path;
                     deviceMatchResultsA[i].Reactor_Value = deviceMatchResultsB[i].FSS_Value;
@@ -1290,7 +1294,8 @@ namespace YiSha.Admin.WebApi.Controllers
                 List<DeviceMatchResult> deviceMatchResultsA = MatchFssAndReactorThree(jsonDataA, true);
                 List<DeviceMatchResult> deviceMatchResultsB = MatchFssAndReactorThree(jsonDataB, true);
 
-                for (int i = 0; i < deviceMatchResultsA.Count; i++)
+                // 两侧数量不一致时按下标配对会越界，只合并两侧都有的行
+                for (int i = 0; i < deviceMatchResultsA.Count && i < deviceMatchResultsB.Count; i++)
                 {
                     deviceMatchResultsA[i].Reactor_Path = deviceMatchResultsB[i].FSS_Path;
                     deviceMatchResultsA[i].Reactor_Value = deviceMatchResultsB[i].FSS_Value;
@@ -1305,6 +1310,12 @@ namespace YiSha.Admin.WebApi.Controllers
         {
             var result = new List<DeviceMatchResult>();
 
+            // 查询的这一秒没有数据时 IoTDB 返回空 values，直接返回空列表，避免下面按下标取值越界
+            if (dataA == null || dataA.values == null || dataA.values.Count == 0)
+            {
+                return result;
+            }
+
             if (ishot)
             {
                 // 取出路径、数值
@@ -1317,9 +1328,12 @@ namespace YiSha.Admin.WebApi.Controllers
                 {
                     var pathA = pathsA[i];
                     var valueA = valuesA[i];
+                    // 区间查询每列可能返回多条，取这一秒窗口内的第一条；空列跳过
+                    //（原写法 valueA[i] 在多测点且每列只有 1 条数据时会越界）
+                    if (valueA == null || valueA.Count == 0) continue;
                     var codeA = ExtractDeviceCode(pathA);
                     if (string.IsNullOrEmpty(codeA)) continue;
-                    reactorDicA[codeA] = (pathA, valueA[i]);
+                    reactorDicA[codeA] = (pathA, valueA[0]);
                 }
                 foreach (var key in reactorDicA.Keys)
                 {

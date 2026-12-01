@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
@@ -67,6 +67,18 @@ namespace YiSha.Admin.Web.Areas.ThreeDimensions‌Manage.Controllers
         public async Task<ActionResult> GetRangeEntity(string dotName, string Value)
         {
             TData<Param_RangeEntity> obj = await param_RangeBLL.GetRangeEntity(dotName, Value);
+            return Json(obj);
+        }
+
+        /// <summary>
+        /// 按点名同时返回量程和报警阈值（三层数据配置历史数据页面用）
+        /// </summary>
+        /// <param name="dotName">点名</param>
+        /// <returns></returns>
+        [HttpGet]
+        public async Task<ActionResult> GetRangeThreshold(string dotName)
+        {
+            TData<RangeThresholdModel> obj = await param_RangeBLL.GetRangeThreshold(dotName);
             return Json(obj);
         }
 

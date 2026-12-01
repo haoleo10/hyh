@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
 	<TargetFramework>net7.0</TargetFramework>
@@ -39,4 +39,15 @@
     <Folder Include="Areas\DataCleaningManage\Controllers\" />
     <Folder Include="Areas\DataCleaningManage\Views\" />
   </ItemGroup>
+
+  <!--
+    修复 Rebuild 时报错 No file exists for the asset（bootstrap-table.min.css 等）：
+    BuildBundlerMinifier 的 BundleMinifyClean 会在 Clean 时删除 bundleconfig.json 声明的压缩产物，
+    而其默认的再生成时机（BundleMinify，BeforeCompile 前）在部分 SDK/VS 版本下晚于静态资产校验
+    DefineStaticWebAssets，导致校验时文件不存在。这里在静态资产定义前显式执行一次 BundleMinify，
+    产物已是最新时 BundlerMinifier 内部会自动跳过，开销可忽略。
+  -->
+  <Target Name="BundleBeforeStaticWebAssets" BeforeTargets="DefineStaticWebAssets">
+    <CallTarget Targets="BundleMinify" />
+  </Target>
 </Project>
