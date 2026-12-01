@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
@@ -26,12 +26,6 @@ namespace YiSha.Admin.Web.Areas.ThreeDimensions‌Manage.Controllers
         private AlertExtractionBLL alertExtractionBLL = new AlertExtractionBLL();
 
         #region 视图功能
-        [AuthorizeFilter("threedimensions‌:alertextraction:view")]
-        public ActionResult AlertExtractionIndex()
-        {
-            return View();
-        }
-
         public ActionResult AlertExtractionForm()
         {
             return View();
@@ -47,22 +41,6 @@ namespace YiSha.Admin.Web.Areas.ThreeDimensions‌Manage.Controllers
         #endregion
 
         #region 获取数据
-        [HttpGet]
-        [AuthorizeFilter("threedimensions‌:alertextraction:search")]
-        public async Task<ActionResult> GetListJson(AlertExtractionListParam param)
-        {
-            TData<List<AlertExtractionEntity>> obj = await alertExtractionBLL.GetList(param);
-            return Json(obj);
-        }
-
-        [HttpGet]
-        [AuthorizeFilter("threedimensions‌:alertextraction:search")]
-        public async Task<ActionResult> GetPageListJson(AlertExtractionListParam param, Pagination pagination)
-        {
-            TData<List<AlertExtractionEntity>> obj = await alertExtractionBLL.GetPageList(param, pagination);
-            return Json(obj);
-        }
-
         public async Task<ActionResult> CompleteGetPageListJson(AlertExtractionListParam param, Pagination pagination)
         {
             TData<List<AlertExtractionEntity>> obj = await alertExtractionBLL.CompleteGetPageListJson(param, pagination);
@@ -80,13 +58,6 @@ namespace YiSha.Admin.Web.Areas.ThreeDimensions‌Manage.Controllers
         public async Task<ActionResult> Extraction(string id)
         {
             TData obj = await alertExtractionBLL.Extraction(id);
-            return Json(obj);
-        }
-
-        [HttpGet]
-        public async Task<ActionResult> CompleteExtraction(string id)
-        {
-            TData obj = await alertExtractionBLL.CompleteExtraction(id);
             return Json(obj);
         }
         #endregion

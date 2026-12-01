@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -21,24 +21,6 @@ namespace YiSha.Business.ThreeDimensions‌Manage
         private AlertExtractionService alertExtractionService = new AlertExtractionService();
 
         #region 获取数据
-        public async Task<TData<List<AlertExtractionEntity>>> GetList(AlertExtractionListParam param)
-        {
-            TData<List<AlertExtractionEntity>> obj = new TData<List<AlertExtractionEntity>>();
-            obj.Data = await alertExtractionService.GetList(param);
-            obj.Total = obj.Data.Count;
-            obj.Tag = 1;
-            return obj;
-        }
-
-        public async Task<TData<List<AlertExtractionEntity>>> GetPageList(AlertExtractionListParam param, Pagination pagination)
-        {
-            TData<List<AlertExtractionEntity>> obj = new TData<List<AlertExtractionEntity>>();
-            obj.Data = await alertExtractionService.GetPageList(param, pagination);
-            obj.Total = pagination.TotalCount;
-            obj.Tag = 1;
-            return obj;
-        }
-
         public async Task<TData<List<AlertExtractionEntity>>> CompleteGetPageListJson(AlertExtractionListParam param, Pagination pagination)
         {
             TData<List<AlertExtractionEntity>> obj = new TData<List<AlertExtractionEntity>>();
@@ -86,15 +68,6 @@ namespace YiSha.Business.ThreeDimensions‌Manage
             obj.Tag = 1;
             return obj;
         }
-
-        public async Task<TData> CompleteExtraction(string id)
-        {
-            TData obj = new TData();
-            await alertExtractionService.CompleteExtraction(id);
-            obj.Tag = 1;
-            return obj;
-        }
-        
 
         #endregion
 
