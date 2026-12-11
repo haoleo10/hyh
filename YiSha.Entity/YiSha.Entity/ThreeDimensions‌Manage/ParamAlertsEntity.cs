@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Newtonsoft.Json;
 using System.ComponentModel.DataAnnotations.Schema;
 using YiSha.Util;
@@ -35,6 +35,16 @@ namespace YiSha.Entity.ThreeDimensions‌Manage
         public string Param_Value1 { get; set; }
 
         /// <summary>
+        /// 值(3K)的数据时间戳（与报警时间 BaseCreateTime 区分）
+        /// </summary>
+        public DateTime? Param_Value_Time { get; set; }
+
+        /// <summary>
+        /// 值(KNS)的数据时间戳（与报警时间 BaseCreateTime 区分）
+        /// </summary>
+        public DateTime? Param_Value1_Time { get; set; }
+
+        /// <summary>
         /// 所属系统
         /// </summary>
         /// <returns></returns>
@@ -46,5 +56,10 @@ namespace YiSha.Entity.ThreeDimensions‌Manage
         public string Remark { get; set; }
 
         public int? AlarmLayer { get; set; }
+
+        /// <summary>
+        /// 状态（0:未上传贴吧；1:已上传贴吧），列表只显示未上传的
+        /// </summary>
+        public int Status { get; set; }
     }
 }

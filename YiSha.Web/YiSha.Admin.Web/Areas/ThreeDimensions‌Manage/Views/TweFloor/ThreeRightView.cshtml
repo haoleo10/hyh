@@ -1,4 +1,4 @@
-﻿@using YiSha.Util
+@using YiSha.Util
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostingEnvironment
 @{
     ViewData["Title"] = "ThreeRightView";
@@ -95,12 +95,12 @@
         // 定时器ID
         let refreshTimer = null;
 
-        function createConfigItem(probeNameA,probeNameB, value, value2 ,index) {
+        function createConfigItem(probeNameA,probeNameB, value, value2 ,index, time1, time2) {
            // 恢复之前保存的状态
            const savedState = inputStates[index] || {};
 
            return `
-         <div class="config-item" data-index="${index}" data-probe="${probeNameA}" data-value="${value}"  data-value2="${value2}">
+         <div class="config-item" data-index="${index}" data-probe="${probeNameA}" data-value="${value}"  data-value2="${value2}" data-time1="${time1 || ''}" data-time2="${time2 || ''}">
               <span class="config-label">${probeNameA}，${value} || ${probeNameB}，${value2}</span>
             </div>
            `;
@@ -117,6 +117,8 @@
         
         // 在 checkCondition 外部定义集合
         const triggeredSet = new Set();
+        // 每个测点连续判定为正常的秒数（连续3秒正常才算回落，防数据抖动误结束报警段）
+        const normalCount = {};
          // 检查条件并高亮显示
         async function checkCondition(index) {
            const item = document.querySelector(`.config-item[data-index="${index}"]`);
@@ -125,6 +127,10 @@
            const value = parseFloat(item.dataset.value);
            const value2 = parseFloat(item.dataset.value2);
            const probeName = item.dataset.probe;
+
+           // 任一值为空（数据缺失）时不进行判断：保持报警段状态，不发恢复信号
+           // （NaN !== NaN 会被误判为越限，必须拦截）
+           if (isNaN(value) || isNaN(value2)) return;
 
            // 重置样式（无论是否匹配）
            item.classList.remove('highlight-red');
@@ -139,16 +145,23 @@
               item.classList.add('highlight-red');
               label.classList.add('highlight-text');
 
+              // 越限：清零连续正常计数
+              normalCount[probeName] = 0;
               // 仅当该条目尚未触发过时，才发送请求
               if (!triggeredSet.has(probeName)) {
                  triggeredSet.add(probeName);
 
                  // 构造 URL（注意此处可能需要修正拼接符号）
+                 // 两侧值各自的数据时间戳（与报警时间区分），随报警一起上报
+                 const time1 = item.dataset.time1 || '';
+                 const time2 = item.dataset.time2 || '';
                  const API_BJADD = '@GlobalContext.SystemConfig.API_BJADD' + probeName +
                                    '&Param_Value=' + value +
                                    '&Param_Value2=' + value2 +
                                    '&Source_SYS=三层报警点：' + probeName +
-                                   '&AlarmLayer=3';
+                                   '&AlarmLayer=3' +
+                                   '&Param_Value1_Time=' + encodeURIComponent(time1) +
+                                   '&Param_Value2_Time=' + encodeURIComponent(time2);
                  try {
                     const response = await fetch(API_BJADD);
                     if (!response.ok) {
@@ -164,8 +177,17 @@
                  console.log(`[已触发过，跳过] ${probeName}`);
               }
            } else {
-              // 条件不满足时，清除触发记录，允许下次满足时再次触发
-              triggeredSet.delete(probeName);
+              // 条件不满足时：连续3秒判定正常才算回落，
+              // 届时清除标记并通知后端结束本次报警段
+              normalCount[probeName] = (normalCount[probeName] || 0) + 1;
+              if (triggeredSet.has(probeName) && normalCount[probeName] >= 3) {
+                 triggeredSet.delete(probeName);
+                 normalCount[probeName] = 0;
+                 const API_RECOVER = '@GlobalContext.SystemConfig.API_BJADD'.replace('AlertBJ', 'AlertRecover') + probeName +
+                                     '&Source_SYS=三层报警点：' + probeName +
+                                     '&AlarmLayer=3';
+                 fetch(API_RECOVER).catch(function (e) { console.error('报警恢复信号发送失败:', e); });
+              }
            }
         }
 
@@ -224,7 +246,7 @@
            
             const value = data[i].FSS_Value;
             const value2 = data[i].Reactor_Value;
-            html += createConfigItem(probeNameA, probeNameB,value, value2,i);
+            html += createConfigItem(probeNameA, probeNameB,value, value2,i, data[i].FSS_Time, data[i].Reactor_Time);
           }
 
           configList.innerHTML = html;

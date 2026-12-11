@@ -122,6 +122,8 @@ namespace YiSha.Admin.WebApi
             {
                 // new JobCenter().Start(); // 定时任务
             }
+            // 预报警超时未处理重报任务（与 Debug 配置无关，始终启动）
+            PreAlertRemindJob.Start();
         }
     }
 }

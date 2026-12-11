@@ -82,7 +82,7 @@ namespace YiSha.Service.ThreeDimensions‌Manage
         }
 
         /// <summary>
-        /// 更新预报警状态（1:已确认报警；2:已萃取）
+        /// 更新预报警状态（1:已确认报警；2:已萃取；3:已超时重报）
         /// </summary>
         public async Task UpdateStatus(long id, int status)
         {
@@ -92,6 +92,59 @@ namespace YiSha.Service.ThreeDimensions‌Manage
                 entity.Status = status;
                 await entity.Modify();
                 await this.BaseRepository().Update(entity);
+            }
+        }
+
+        /// <summary>
+        /// 超时未处理重报：按测点（AlarmLayer+Source_SYS+Param_Key）分组，
+        /// 仅当该测点最新一条未处理记录已超过 timeoutMinutes 分钟时，复制一条新记录
+        /// （Status=0，Remark="超时未处理重报"，报警时间为当前时间），并置为已重报（Status=3）；
+        /// 同测点更早的未处理积压记录直接置 Status=3 不再显示（不复制）。
+        /// 即每个测点任意时刻最多只有一条可见的未处理预报警，重报只是催办提醒，
+        /// 复制的值和两侧数据时间戳保持原报警内容，不代表新的报警数据。
+        /// （2026-12-02 修复：旧版对每条积压记录都复制，遇到大量积压时会指数级刷库）
+        /// </summary>
+        public async Task RemindTimeoutUnprocessed(int timeoutMinutes = 30)
+        {
+            DateTime limit = DateTime.Now.AddMinutes(-timeoutMinutes);
+            var expression = LinqExtensions.True<PreAlertsEntity>();
+            expression = expression.And(t => t.Status == 0);
+            List<PreAlertsEntity> unprocessedList = this.BaseRepository().IQueryable(expression).ToList();
+
+            foreach (IGrouping<(int?, string, string), PreAlertsEntity> group in
+                     unprocessedList.GroupBy(t => (t.AlarmLayer, t.Source_SYS, t.Param_Key)))
+            {
+                List<PreAlertsEntity> ordered = group.OrderByDescending(t => t.BaseCreateTime).ToList();
+                PreAlertsEntity latest = ordered[0];
+
+                // 同测点更早的未处理积压：直接置已重报，不复制（顺手清理历史积压）
+                foreach (PreAlertsEntity old in ordered.Skip(1))
+                {
+                    await UpdateStatus(old.Id.Value, 3);
+                }
+
+                // 最新一条未超时：本轮不重报
+                if (latest.BaseCreateTime > limit)
+                {
+                    continue;
+                }
+
+                PreAlertsEntity copy = new PreAlertsEntity
+                {
+                    Name = latest.Name,
+                    Param_Key = latest.Param_Key,
+                    Param_Value = latest.Param_Value,
+                    Param_Value1 = latest.Param_Value1,
+                    Param_Value_Time = latest.Param_Value_Time,
+                    Param_Value1_Time = latest.Param_Value1_Time,
+                    Source_SYS = latest.Source_SYS,
+                    AlarmLayer = latest.AlarmLayer,
+                    Remark = "超时未处理重报"
+                    // BaseCreateTime 由 Create() 置为当前时间，作为下一轮 30 分钟计时起点，
+                    // 也让重报记录排在列表前面
+                };
+                await SaveForm(copy);
+                await UpdateStatus(latest.Id.Value, 3);
             }
         }
 

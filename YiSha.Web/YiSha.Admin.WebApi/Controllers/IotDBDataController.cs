@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.Net.Http;
 using System.Text;
@@ -102,12 +102,7 @@ namespace YiSha.Admin.WebApi.Controllers
 
                 // 添加Authorization头root.test_group.test_device
                 client.DefaultRequestHeaders.Add("Authorization", "cm9vdDpyb290");
-                //定义查询语句 
-                var json = "";
-                //定义query接口 查询前段语句 条件为空时 默认
-                //json = "{\"sql\":\"SELECT * FROM root.reactor.system1.techSystem1.DX.FFS_" + DoneWorkName + " where time >" + DateTime.Parse(StartTime).ToString("yyyy-MM-dd HH:mm:ss") + " and time<" + DateTime.Parse(EndTime).ToString("yyyy-MM-dd HH:mm:ss") + "\" limit 9000}";
-                json = "{\"sql\":\"SELECT * FROM root.FSS." + DoneWorkName + " where time >" + DateTime.Parse(StartTime).ToString("yyyy-MM-dd HH:mm:ss") + " and time<" + DateTime.Parse(EndTime).ToString("yyyy-MM-dd HH:mm:ss") + " limit 1000\" }";
-
+                //分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
 
                 //定义query接口
                 var url = GlobalContext.SystemConfig.IotDBURLNew;
@@ -120,12 +115,10 @@ namespace YiSha.Admin.WebApi.Controllers
                     url = GlobalContext.SystemConfig.IotDBURL;
                 }
 
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
                 try
                 {
-                    HttpResponseMessage response = await client.PostAsync(url, content);
-                    response.EnsureSuccessStatusCode();
-                    responseBody = await response.Content.ReadAsStringAsync();
+                    IotDBinfoLow segData = await IotDBSegmentedQuery.QueryAsync(client, url, "root.FSS." + DoneWorkName, DateTime.Parse(StartTime), DateTime.Parse(EndTime));
+                    responseBody = JsonConvert.SerializeObject(segData);
                 }
                 catch (HttpRequestException e)
                 {
@@ -224,12 +217,7 @@ namespace YiSha.Admin.WebApi.Controllers
 
                 // 添加Authorization头root.test_group.test_device
                 client.DefaultRequestHeaders.Add("Authorization", "cm9vdDpyb290");
-                //定义查询语句 
-                var json = "";
-                //定义query接口 查询前段语句 条件为空时 默认
-                //json = "{\"sql\":\"SELECT * FROM root.reactor.system1.techSystem1.DX.FFS_" + DoneWorkName + " where time >" + DateTime.Parse(StartTime).ToString("yyyy-MM-dd HH:mm:ss") + " and time<" + DateTime.Parse(EndTime).ToString("yyyy-MM-dd HH:mm:ss") + "\" limit 9000}";
-                json = "{\"sql\":\"SELECT * FROM root.FSS.AA5" + DoneWorkName + " where time >" + DateTime.Parse(StartTime).ToString("yyyy-MM-dd HH:mm:ss") + " and time<" + DateTime.Parse(EndTime).ToString("yyyy-MM-dd HH:mm:ss") + " limit 10000\" }";
-
+                //分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
 
                 //定义query接口
                 var url = GlobalContext.SystemConfig.IotDBURLNew;
@@ -242,12 +230,10 @@ namespace YiSha.Admin.WebApi.Controllers
                     url = GlobalContext.SystemConfig.IotDBURL;
                 }
 
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
                 try
                 {
-                    HttpResponseMessage response = await client.PostAsync(url, content);
-                    response.EnsureSuccessStatusCode();
-                    responseBody = await response.Content.ReadAsStringAsync();
+                    IotDBinfoLow segData = await IotDBSegmentedQuery.QueryAsync(client, url, "root.FSS.AA5" + DoneWorkName, DateTime.Parse(StartTime), DateTime.Parse(EndTime));
+                    responseBody = JsonConvert.SerializeObject(segData);
                 }
                 catch (HttpRequestException e)
                 {
@@ -284,12 +270,7 @@ namespace YiSha.Admin.WebApi.Controllers
 
                 // 添加Authorization头root.test_group.test_device
                 client.DefaultRequestHeaders.Add("Authorization", "cm9vdDpyb290");
-                //定义查询语句 
-                var json = "";
-                //定义query接口 查询前段语句 条件为空时 默认
-                //json = "{\"sql\":\"SELECT * FROM root.reactor.system1.techSystem1.DX.FFS_" + DoneWorkName + " where time >" + DateTime.Parse(StartTime).ToString("yyyy-MM-dd HH:mm:ss") + " and time<" + DateTime.Parse(EndTime).ToString("yyyy-MM-dd HH:mm:ss") + "\" limit 9000}";
-                json = "{\"sql\":\"SELECT * FROM root.KNS.AA5." + DoneWorkName + " where time >" + DateTime.Parse(StartTime).ToString("yyyy-MM-dd HH:mm:ss") + " and time<" + DateTime.Parse(EndTime).ToString("yyyy-MM-dd HH:mm:ss") + " limit 1000\" }";
-
+                //分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
 
                 //定义query接口
                 var url = GlobalContext.SystemConfig.IotDBURLNew;
@@ -302,12 +283,10 @@ namespace YiSha.Admin.WebApi.Controllers
                     url = GlobalContext.SystemConfig.IotDBURL;
                 }
 
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
                 try
                 {
-                    HttpResponseMessage response = await client.PostAsync(url, content);
-                    response.EnsureSuccessStatusCode();
-                    responseBody = await response.Content.ReadAsStringAsync();
+                    IotDBinfoLow segData = await IotDBSegmentedQuery.QueryAsync(client, url, "root.KNS.AA5." + DoneWorkName, DateTime.Parse(StartTime), DateTime.Parse(EndTime));
+                    responseBody = JsonConvert.SerializeObject(segData);
                 }
                 catch (HttpRequestException e)
                 {
@@ -351,6 +330,8 @@ namespace YiSha.Admin.WebApi.Controllers
 
             //定义多条件查询语句T-sql
             List<string> t_sqlList = new List<string>();
+            //需要分段拉取的历史区间查询（路径, 开始时间, 结束时间）
+            List<(string paths, DateTime start, DateTime end)> t_segmentedList = new List<(string, DateTime, DateTime)>();
             if (result.Count==0)
             {
                 if (string.IsNullOrWhiteSpace(StartTime) && string.IsNullOrWhiteSpace(EndTime) || DateTime.Parse(StartTime).ToString() == DateTime.MinValue.ToString() && DateTime.Parse(EndTime).ToString() == DateTime.MinValue.ToString())
@@ -394,16 +375,14 @@ namespace YiSha.Admin.WebApi.Controllers
             {
                 if (State == "1")
                 {
-                    string jsonsql = "select last* from root.KNS.AA5.** limit 100";
                     if (!string.IsNullOrWhiteSpace(item.doneWorkName) && !string.IsNullOrWhiteSpace(item.startTime) && !string.IsNullOrWhiteSpace(item.endTime))
                     {
-
-                         jsonsql = "{\"sql\":\"SELECT * FROM root.KNS.AA5.*" + item.doneWorkName + "* where time >" + DateTime.Parse(item.startTime).ToString("yyyy-MM-dd HH:mm:ss") + " and time<" + DateTime.Parse(item.endTime).ToString("yyyy-MM-dd HH:mm:ss") + "limit 3000\"}";
-                        t_sqlList.Add(jsonsql);
+                        //历史区间查询：交给分段拉取（原 SQL 此处还少一个空格，time<...limit 3000 拼在一起）
+                        t_segmentedList.Add(("root.KNS.AA5.*" + item.doneWorkName + "*", DateTime.Parse(item.startTime), DateTime.Parse(item.endTime)));
                     }
                     else
                     {
-                         jsonsql = "{\"sql\":\"SELECT * FROM root.KNS.AA5.*" + item.doneWorkName + "* limit 1000\"}";
+                        string jsonsql = "{\"sql\":\"SELECT * FROM root.KNS.AA5.*" + item.doneWorkName + "* limit 1000\"}";
                         t_sqlList.Add(jsonsql);
                     }
                 }
@@ -473,6 +452,21 @@ namespace YiSha.Admin.WebApi.Controllers
                             responseBodyList.Add(responseBody);
                         }
                        
+                    }
+                    catch (HttpRequestException e)
+                    {
+
+                        error = e.Message;
+                    }
+                }
+
+                //分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
+                foreach (var seg in t_segmentedList)
+                {
+                    try
+                    {
+                        IotDBinfoLow segData = await IotDBSegmentedQuery.QueryAsync(client, GlobalContext.SystemConfig.IotDBURL, seg.paths, seg.start, seg.end);
+                        responseBodyList.Add(JsonConvert.SerializeObject(segData));
                     }
                     catch (HttpRequestException e)
                     {

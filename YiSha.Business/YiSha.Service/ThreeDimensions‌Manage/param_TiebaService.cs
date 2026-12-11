@@ -1,4 +1,4 @@
-﻿using NPOI.SS.Formula.Functions;
+using NPOI.SS.Formula.Functions;
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
@@ -51,6 +51,8 @@ namespace YiSha.Service.ThreeDimensions‌Manage
                 param_TiebaEntity.Param_Key = paramAlertsEntity.Param_Key;
                 param_TiebaEntity.Param_Value = paramAlertsEntity.Param_Value;
                 param_TiebaEntity.Param_Value1 = paramAlertsEntity.Param_Value1;
+                param_TiebaEntity.Param_Value_Time = paramAlertsEntity.Param_Value_Time;
+                param_TiebaEntity.Param_Value1_Time = paramAlertsEntity.Param_Value1_Time;
                 param_TiebaEntity.Source_SYS = paramAlertsEntity.Source_SYS;
                 param_TiebaEntity.BaseCreateTime = paramAlertsEntity.BaseCreateTime;
                 param_TiebaEntity.BaseCreateName = operatorInfo.UserName;
@@ -73,6 +75,18 @@ namespace YiSha.Service.ThreeDimensions‌Manage
                 await entity.Create();
                 entity.BaseCreateName = operatorInfo.UserName;
                 await this.BaseRepository().Insert(entity);
+
+                // 上传贴吧后，把对应的正式报警标记为已上传（Status=1），报警列表不再显示
+                if (entity.Param_alerts_Id != null)
+                {
+                    ParamAlertsEntity alert = await this.BaseRepository().FindEntity<ParamAlertsEntity>(entity.Param_alerts_Id.Value);
+                    if (alert != null && alert.Status != 1)
+                    {
+                        alert.Status = 1;
+                        await alert.Modify();
+                        await this.BaseRepository().Update(alert);
+                    }
+                }
             }
             else
             {

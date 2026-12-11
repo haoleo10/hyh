@@ -1,4 +1,4 @@
-﻿@{
+@{
     Layout = "~/Views/Shared/_Index.cshtml";
 }
 
@@ -38,8 +38,8 @@
         ys.openDialog({
             title: '上传贴吧',
             content: '@Url.Content("~/ThreeDimensions‌Manage/param_Tieba/param_TiebaForm")' + '?id=' + ParaId,
-            width: '768px',
-            height: '550px',
+            width: '260px',
+            height: '400px',
             callback: function (index, layero) {
                 var iframeWin = window[layero.find('iframe')[0]['name']];
                 iframeWin.saveForm(index);
@@ -67,16 +67,18 @@
                 { checkbox: true, visible: false },
                 { field: 'Id', title: 'Id', visible: false },
                 { field: 'Name', title: '名称',visible: false },
-                { field: 'Param_Key', title: '点名' ,width:"20%"},
-                { field: 'Param_Value', title: '值(3k)' ,width:"20%"},
-                { field: 'Param_Value1', title: '值(kns)' ,width:"20%"},
-                { field: 'Source_SYS', title: '系统名',width:"20%" },
-                { field: 'BaseCreateTime', title: '报警时间',width:"20%", sortable: false},
+                { field: 'Param_Key', title: '点名' ,width:"12%"},
+                { field: 'Param_Value', title: '值(3k)' ,width:"10%"},
+                { field: 'Param_Value1', title: '值(kns)' ,width:"10%"},
+                { field: 'Param_Value_Time', title: '值(3k)时间戳' ,width:"15%"},
+                { field: 'Param_Value1_Time', title: '值(kns)时间戳' ,width:"15%"},
+                { field: 'Source_SYS', title: '系统名',width:"10%" },
+                { field: 'BaseCreateTime', title: '报警时间',width:"15%", sortable: false},
                 { field: 'Remark', title: '备注' ,visible: false},
                  {
                         title: '操作',
                         align: 'center',
-                        width:"20%",
+                        width:"13%",
                         formatter: function (value, row, index) {
                             console.log(value);
                             console.log(row);

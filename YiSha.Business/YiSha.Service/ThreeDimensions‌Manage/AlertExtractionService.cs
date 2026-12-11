@@ -70,6 +70,8 @@ namespace YiSha.Service.ThreeDimensions‌Manage
                 Param_Key = preAlertsEntity.Param_Key,
                 Param_Value = preAlertsEntity.Param_Value,
                 Param_Value1 = preAlertsEntity.Param_Value1,
+                Param_Value_Time = preAlertsEntity.Param_Value_Time,
+                Param_Value1_Time = preAlertsEntity.Param_Value1_Time,
                 Source_SYS = preAlertsEntity.Source_SYS,
                 Remark = preAlertsEntity.Remark,
                 AlarmLayer = preAlertsEntity.AlarmLayer,

@@ -100,10 +100,12 @@
         const rangeCache = {};
         // 已触发报警的测点集合（条件不满足时清除，允许再次触发）
         const triggeredSet = new Set();
+        // 每个测点连续判定为正常的秒数（连续3秒正常才算回落，防数据抖动误结束报警段）
+        const normalCount = {};
 
-        function createConfigItem(nameA, valueA, nameB, valueB, index) {
+        function createConfigItem(nameA, valueA, nameB, valueB, index, time1, time2) {
             return `
-         <div class="config-item" data-index="${index}" data-namea="${nameA}" data-nameb="${nameB}" data-value="${valueA}" data-value2="${valueB}">
+         <div class="config-item" data-index="${index}" data-namea="${nameA}" data-nameb="${nameB}" data-value="${valueA}" data-value2="${valueB}" data-time1="${time1 || ''}" data-time2="${time2 || ''}">
               <span class="config-label">${nameA}，${SourceTextA}:${valueA} ‖ ${nameB}，${SourceTextB}:${valueB}</span>
             </div>
            `;
@@ -161,15 +163,22 @@
                 item.classList.add('highlight-red');
                 label.classList.add('highlight-text');
 
+                // 越限：清零连续正常计数
+                normalCount[nameA] = 0;
                 // 仅当该测点尚未触发过时，才上报报警
                 if (!triggeredSet.has(nameA)) {
                     triggeredSet.add(nameA);
+                    // 两侧值各自的数据时间戳（与报警时间区分），随报警一起上报
+                    const time1 = item.dataset.time1 || '';
+                    const time2 = item.dataset.time2 || '';
                     const API_BJADD = '@GlobalContext.SystemConfig.API_BJADD' + nameA +
                         '&Param_Value1=' + value +
                         '&Param_Value2=' + value2 +
                         '&Source_SYS=三层报警点：' + nameA +
                         '&AlarmLayer=3' +
-                        '&DataType=' + DataType;
+                        '&DataType=' + DataType +
+                        '&Param_Value1_Time=' + encodeURIComponent(time1) +
+                        '&Param_Value2_Time=' + encodeURIComponent(time2);
                     try {
                         const response = await fetch(API_BJADD);
                         if (!response.ok) {
@@ -183,8 +192,18 @@
                     }
                 }
             } else {
-                // 条件不满足时清除触发记录，允许下次满足时再次触发
-                triggeredSet.delete(nameA);
+                // 条件不满足时：连续3秒判定正常才算回落，
+                // 届时清除标记并通知后端结束本次报警段
+                normalCount[nameA] = (normalCount[nameA] || 0) + 1;
+                if (triggeredSet.has(nameA) && normalCount[nameA] >= 3) {
+                    triggeredSet.delete(nameA);
+                    normalCount[nameA] = 0;
+                    const API_RECOVER = '@GlobalContext.SystemConfig.API_BJADD'.replace('AlertBJ', 'AlertRecover') + nameA +
+                        '&Source_SYS=三层报警点：' + nameA +
+                        '&AlarmLayer=3' +
+                        '&DataType=' + DataType;
+                    fetch(API_RECOVER).catch(function (e) { console.error('报警恢复信号发送失败:', e); });
+                }
             }
         }
 
@@ -250,7 +269,7 @@
                 const nameB = getTargetVal(data[i].Reactor_Path) || data[i].Reactor_Path;
                 const valueA = data[i].FSS_Value;
                 const valueB = data[i].Reactor_Value;
-                html += createConfigItem(nameA, valueA, nameB, valueB, i);
+                html += createConfigItem(nameA, valueA, nameB, valueB, i, data[i].FSS_Time, data[i].Reactor_Time);
             }
 
             configList.innerHTML = html;

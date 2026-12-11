@@ -68,6 +68,14 @@ namespace YiSha.Admin.Web.Areas.ThreeDimensions‌Manage.Controllers
             return View();
         }
 
+        /// <summary>
+        /// 三层数据配置历史数据展示页（倍速回放版）：走 ThreeRightViewPlayback 接口，支持 Multiple 倍速 / Stop 停止
+        /// </summary>
+        public ActionResult ThreeDataConfigPlayback()
+        {
+            return View();
+        }
+
 
 
 

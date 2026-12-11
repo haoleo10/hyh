@@ -124,12 +124,12 @@
         // 定时器ID
         let refreshTimer = null;
 
-        function createConfigItem(probeName, value, value2 ,index) {
+        function createConfigItem(probeName, value, value2 ,index, time1, time2) {
            // 恢复之前保存的状态
            const savedState = inputStates[index] || {};
 
            return `
-         <div class="config-item" data-index="${index}" data-probe="${probeName}" data-value="${value}"  data-value2="${value2}">
+         <div class="config-item" data-index="${index}" data-probe="${probeName}" data-value="${value}"  data-value2="${value2}" data-time1="${time1 || ''}" data-time2="${time2 || ''}">
               <span class="config-label">${probeName}，FSS:${value} || KNS:${value2}</span>            
             </div>
            `;
@@ -157,6 +157,8 @@
 
         // 在 checkCondition 外部定义集合
         const triggeredSet = new Set();
+        // 每个测点连续判定为正常的秒数（连续3秒正常才算回落，防数据抖动误结束报警段）
+        const normalCount = {};
          // 检查条件并高亮显示
         async function checkCondition(index) {
            const item = document.querySelector(`.config-item[data-index="${index}"]`);
@@ -166,54 +168,36 @@
            const value2 = parseFloat(item.dataset.value2);
            const probeName = item.dataset.probe;
 
+           // 任一值为空（数据缺失）时不进行判断：保持报警段状态，不发恢复信号
+           if (isNaN(value) || isNaN(value2)) return;
+
            // 重置样式（无论是否匹配）
            item.classList.remove('highlight-red');
            label.classList.remove('highlight-text');
 
-          let differencePercent = 0;
-          if (value === value2) {
-              differencePercent = 0;
-          }
-            else
-            {
-                $.ajax({
-                    url: '@Url.Content("~/ThreeDimensions‌Manage/Param_Range/GetRangeEntity")' + '?dotName=' + probeName,
-                    async:false,
-                    type: 'GET',
-                    dataType: 'json',
-                    success: function (res) {
-                        if(res.Data != null)
-                        {
-                            differencePercent = (Math.abs(value - value2) /  (res.Data.Range-res.Data.RangeMin)) * 100;
-                            differencePercent = parseFloat(differencePercent.toFixed(2));
-                        }
-                        else
-                        {
-                            console.log(probeName+"：未设置量程");
-                        }
-                    },
-                    error: function () {
-                        console.error('数据加载失败');
-                    }
-                });
-            }
-
-            //默认为大于15% 就报警
-           if (differencePercent>15) {
+           // 直接比较：KNS（后端已做负数置0）与 FSS 不等即越限，不再查量程/阈值
+           if (value !== value2) {
 
               item.classList.add('highlight-red');
               label.classList.add('highlight-text');
 
+              // 越限：清零连续正常计数
+              normalCount[probeName] = 0;
               // 仅当该条目尚未触发过时，才发送请求
               if (!triggeredSet.has(probeName)) {
                  triggeredSet.add(probeName);
 
                  // 构造 URL（注意此处可能需要修正拼接符号）
+                 // 两个值各自的数据时间戳（与报警时间区分），随报警一起上报
+                 const time1 = item.dataset.time1 || '';
+                 const time2 = item.dataset.time2 || '';
                  const API_BJADD = '@GlobalContext.SystemConfig.API_BJADD' + probeName +
                                    '&Param_Value1=' + value +
                                    '&Param_Value2=' + value2 +
                                    '&Source_SYS=设备参数：' + probeName +
-                                   '&AlarmLayer=2';
+                                   '&AlarmLayer=2' +
+                                   '&Param_Value1_Time=' + encodeURIComponent(time1) +
+                                   '&Param_Value2_Time=' + encodeURIComponent(time2);
                  try {
                     const response = await fetch(API_BJADD);
                     if (!response.ok) {
@@ -229,49 +213,19 @@
                  console.log(`[已触发过，跳过] ${probeName}`);
               }
            } else {
-              // 条件不满足时，清除触发记录，允许下次满足时再次触发
-              triggeredSet.delete(probeName);
+              // 条件不满足时：连续3秒判定正常才算回落，
+              // 届时清除标记并通知后端结束本次报警段
+              normalCount[probeName] = (normalCount[probeName] || 0) + 1;
+              if (triggeredSet.has(probeName) && normalCount[probeName] >= 3) {
+                 triggeredSet.delete(probeName);
+                 normalCount[probeName] = 0;
+                 const API_RECOVER = '@GlobalContext.SystemConfig.API_BJADD'.replace('AlertBJ', 'AlertRecover') + probeName +
+                                     '&Source_SYS=设备参数：' + probeName +
+                                     '&AlarmLayer=2';
+                 fetch(API_RECOVER).catch(function (e) { console.error('报警恢复信号发送失败:', e); });
+              }
            }
         }
-
-        // 检查条件并高亮显示
-        // async function checkCondition(index) {
-        //   const item = document.querySelector(`.config-item[data-index="${index}"]`);
-        //   if (!item) return;
-        //   const label = item.querySelector('.config-label');
-        //   const value = parseFloat(item.dataset.value);
-        //   const value2 = parseFloat(item.dataset.value2);
-        //   const probeName = item.dataset.probe;
-
-        //   // 重置样式
-        //   item.classList.remove('highlight-red');
-        //   label.classList.remove('highlight-text');
-
-        //   // 如果输入框没有值，不进行判断
-
-        //   let matched = false;
-
-        // if(value!==value2)
-        // {
-        //      matched = true;
-        // }
-        //   // 如果匹配，红色显示并打印
-        //   if (matched) {
-        //     item.classList.add('highlight-red');
-        //     label.classList.add('highlight-text');
-        //     const API_BJADD ='@GlobalContext.SystemConfig.API_BJADD'+probeName+ '&Param_Value='+value+ '&Param_Value2=' + value2 + '&Source_SYS=设备参数'+ probeName + '&AlarmLayer=2';
-        //    try {
-        //         const response = await fetch(API_BJADD);
-        //     if (!response.ok) {
-        //       console.log('网络请求失败');
-        //     }
-        //   } catch (error) {
-        //     console.error('获取数据失败:', error);
-        //     return null;
-        //   }
-        //     //console.log(`[匹配] ${probeName}，当前值: ${value}，条件: ${selectValue === '' ? '大于' : selectValue === 'lt' ? '小于' : '等于'} ${inputValue}`);
-        //   }
-        // }
 
         // 获取接口数据
         async function fetchData() {
@@ -329,7 +283,7 @@
             const probeName = data[i].DeviceCode;
             const value = data[i].FSS_Value;
             const value2 = data[i].Reactor_Value;
-            html += createConfigItem(probeName, value, value2,i);
+            html += createConfigItem(probeName, value, value2,i, data[i].FSS_Time, data[i].Reactor_Time);
           }
 
           configList.innerHTML = html;

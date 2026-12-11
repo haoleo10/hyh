@@ -1,4 +1,4 @@
-﻿using Org.BouncyCastle.Crypto;
+using Org.BouncyCastle.Crypto;
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
@@ -110,6 +110,8 @@ namespace YiSha.Service.ThreeDimensions‌Manage
             }
 
             var expression = LinqExtensions.True<ParamAlertsEntity>();
+            // 只显示未上传贴吧（Status=0）的报警，上传贴吧后置 1 从列表消失
+            expression = expression.And(t => t.Status == 0);
             if (AlarmLayer == "2" && !string.IsNullOrWhiteSpace(SYS))
             {
                 expression = expression.And(t => t.AlarmLayer == int.Parse(AlarmLayer) && t.Source_SYS.Contains(SYS));

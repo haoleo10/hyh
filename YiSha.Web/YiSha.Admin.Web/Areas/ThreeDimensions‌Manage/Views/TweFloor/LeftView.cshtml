@@ -100,7 +100,7 @@
         // 定时器ID
         let refreshTimer = null;
 
-        function createConfigItem(probeName, value, value2 ,index,value3) {
+        function createConfigItem(probeName, value, value2 ,index,value3, time1, time2) {
            // 恢复之前保存的状态
            const savedState = inputStates[index] || {};
            const savedSelect = savedState.select || '';
@@ -123,7 +123,7 @@
            }
 
            return `
-         <div class="config-item" data-index="${index}" data-probe="${probeName}" data-value="${value}"  data-value2="${value2}">
+         <div class="config-item" data-index="${index}" data-probe="${probeName}" data-value="${value}"  data-value2="${value2}" data-time1="${time1 || ''}" data-time2="${time2 || ''}">
               <span class="config-label">${probeName}，FSS:${value} || KNS: ${value2}</span>
               <div class="config-controls">
                 <input type="text" class="config-input" placeholder="Enter text..." value="${savedInput}" oninput="saveState(${index}); checkCondition(${index})" onfocus="pauseRefresh()" onblur="resumeRefresh()" />
@@ -151,6 +151,11 @@
           };
         }
 
+        // 已触发报警的测点集合（回落后清除，允许下次越限再触发）
+        const triggeredSet = new Set();
+        // 每个测点连续判定为正常的秒数（连续3秒正常才算回落，防数据抖动误结束报警段）
+        const normalCount = {};
+
         // 检查条件并高亮显示
         async function checkCondition(index) {
               const item = document.querySelector(`.config-item[data-index="${index}"]`);
@@ -165,6 +170,9 @@
               const probeName = item.dataset.probe;
               const inputValue = parseFloat(input.value);
 
+              // 任一值为空（数据缺失）时不进行判断：保持报警段状态，不发恢复信号
+              if (isNaN(value) || isNaN(value2)) return;
+
               // 重置样式
               item.classList.remove('highlight-red');
               label.classList.remove('highlight-text');
@@ -173,6 +181,8 @@
               if (isNaN(inputValue)) return;
 
             let differencePercent = 0;
+            // 量程查询失败时视为"无法判定"：保持报警段状态，不发恢复信号
+            let judgeValid = true;
             if (value === 0 && value2 === 0) {
               differencePercent = 0;
             } else
@@ -197,30 +207,52 @@
                     },
                     error: function () {
                         console.error('数据加载失败');
+                        judgeValid = false;
                     }
                 });
             }
+            if (!judgeValid) return;
 
             // 量程超出
             if (inputValue !== undefined && document.activeElement !== input && differencePercent > inputValue) {
-                if(inputValue !== undefined)
-                {
-                    let  adsadsad="123";
-                }
                 item.classList.add('highlight-red');
                 label.classList.add('highlight-text');
-                const API_BJADD ='@GlobalContext.SystemConfig.API_BJADD'+probeName+ '&Param_Value1='+value+ '&Param_Value2='+value2+'&Source_SYS='+SYS+'&AlarmLayer=2'+'&DataType='+DataType;
-                try{
-                    const response = await fetch(API_BJADD);
-                    if (!response.ok) {
-                        console.log('网络请求失败');
+
+                // 越限：清零连续正常计数
+                normalCount[probeName] = 0;
+                // 仅在首次越限时上报一次；回落后清除标记，允许下次越限再触发
+                if (!triggeredSet.has(probeName)) {
+                    triggeredSet.add(probeName);
+                    // 两个值各自的数据时间戳（与报警时间区分），随报警一起上报
+                    const time1 = item.dataset.time1 || '';
+                    const time2 = item.dataset.time2 || '';
+                    const API_BJADD ='@GlobalContext.SystemConfig.API_BJADD'+probeName+ '&Param_Value1='+value+ '&Param_Value2='+value2+'&Source_SYS='+SYS+'&AlarmLayer=2'+'&DataType='+DataType
+                        +'&Param_Value1_Time='+encodeURIComponent(time1)+'&Param_Value2_Time='+encodeURIComponent(time2);
+                    try{
+                        const response = await fetch(API_BJADD);
+                        if (!response.ok) {
+                            console.log('网络请求失败');
+                            triggeredSet.delete(probeName);
+                        }
+
                     }
+                    catch(error){
+                         console.log('获取数据失败:', error);
+                         triggeredSet.delete(probeName);
+                         return null;
 
+                    }
                 }
-                catch(error){
-                     console.log('获取数据失败:', error);
-                        return null;
-
+            } else if (document.activeElement !== input) {
+                // 判断过且未越限（非编辑暂停）：连续3秒判定正常才算回落，
+                // 届时清除标记并通知后端结束本次报警段，之后再次越限才会重新记录
+                normalCount[probeName] = (normalCount[probeName] || 0) + 1;
+                if (triggeredSet.has(probeName) && normalCount[probeName] >= 3) {
+                    triggeredSet.delete(probeName);
+                    normalCount[probeName] = 0;
+                    const API_RECOVER = '@GlobalContext.SystemConfig.API_BJADD'.replace('AlertBJ', 'AlertRecover') + probeName
+                        + '&Source_SYS=' + SYS + '&AlarmLayer=2' + '&DataType=' + DataType;
+                    fetch(API_RECOVER).catch(function (e) { console.error('报警恢复信号发送失败:', e); });
                 }
             }
         }
@@ -282,7 +314,7 @@
             const value2 = data[i].Reactor_Value;
             const value3 = datapor.find(item => item.Rollcall === probeName)?.Value;
 
-            html += createConfigItem(probeName, value, value2,i,value3);
+            html += createConfigItem(probeName, value, value2,i,value3, data[i].FSS_Time, data[i].Reactor_Time);
           }
 
           configList.innerHTML = html;

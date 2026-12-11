@@ -33,6 +33,16 @@ namespace YiSha.Entity.ThreeDimensions‌Manage
         public string Param_Value1 { get; set; }
 
         /// <summary>
+        /// 值(3K)的数据时间戳（与报警时间 BaseCreateTime 区分）
+        /// </summary>
+        public DateTime? Param_Value_Time { get; set; }
+
+        /// <summary>
+        /// 值(KNS)的数据时间戳（与报警时间 BaseCreateTime 区分）
+        /// </summary>
+        public DateTime? Param_Value1_Time { get; set; }
+
+        /// <summary>
         /// 所属系统
         /// </summary>
         /// <returns></returns>
@@ -46,7 +56,7 @@ namespace YiSha.Entity.ThreeDimensions‌Manage
         public int? AlarmLayer { get; set; }
 
         /// <summary>
-        /// 状态（0:未确认；1:已确认报警；2:已萃取）
+        /// 状态（0:未确认；1:已确认报警；2:已萃取；3:已超时重报——被重报副本替代，列表不再显示）
         /// </summary>
         public int Status { get; set; }
     }

@@ -175,6 +175,26 @@
             <param name="limit">最大数量</param>       
             <returns></returns>
         </member>
+        <member name="T:YiSha.Admin.WebApi.Controllers.IotDBSegmentedQuery">
+            <summary>
+            IoTDB 历史区间查询的分段拉取（游标续查）。
+            服务端 rest_query_default_row_size_limit=100000，单段带 limit 100000 查询；
+            返回行数等于 limit 视为被截断，以本段最后一个时间戳 +1ms 为下一段起点继续查，
+            直到返回行数小于 limit 为止，全部段合并后返回，保证大时间段数据不丢。
+            </summary>
+        </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.IotDBSegmentedQuery.QueryAsync(System.Net.Http.HttpClient,System.String,System.String,System.DateTime,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            分段查询 [start, end) 区间（首段保持原有边界语义 time > start and time &lt; end）。
+            查询失败抛 HttpRequestException，由调用方按原有方式处理。
+            </summary>
+            <param name="client">已配置好请求头的 HttpClient</param>
+            <param name="url">IoTDB REST 地址</param>
+            <param name="paths">FROM 后的路径串（可逗号分隔多个）</param>
+            <param name="start">开始时间（不含）</param>
+            <param name="end">结束时间（不含）</param>
+            <param name="ct">取消令牌</param>
+        </member>
         <member name="M:YiSha.Admin.WebApi.Controllers.NewsController.GetPageList(YiSha.Model.Param.OrganizationManage.NewsListParam,YiSha.Util.Model.Pagination)">
             <summary>
             获取文章列表
@@ -253,11 +273,26 @@
             设备编号 5ABP020SN
             </summary>
         </member>
+        <member name="P:YiSha.Admin.WebApi.Controllers.ThreeDController.DeviceMatchResult.FSS_Time">
+            <summary>
+            FSS(3K)侧数据的时间戳
+            </summary>
+        </member>
+        <member name="P:YiSha.Admin.WebApi.Controllers.ThreeDController.DeviceMatchResult.Reactor_Time">
+            <summary>
+            KNS(Reactor)侧数据的时间戳
+            </summary>
+        </member>
         <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.MergeIotDBResults(YiSha.Model.IotDBData.IotDBinfoLow,YiSha.Model.IotDBData.IotDBinfoLow)">
             <summary>
             合并两次 IoTDB 查询结果（KNS、3K 分开查时合并后再配对）；
             仅适用于单次等值时间点查询（每次查询最多 1 个时间戳），
             配对结果的时间戳取 KNS 侧时间
+            </summary>
+        </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.GetColumnTime(YiSha.Model.IotDBData.IotDBinfoLow,System.Int32)">
+            <summary>
+            取 last* 查询结果中第 index 列的时间戳（毫秒），格式化为本地时间字符串；取不到返回 null
             </summary>
         </member>
         <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.ExtractDeviceCode(System.String)">
@@ -310,7 +345,17 @@
             <param name="SystemName"></param>
             <returns></returns>
         </member>
-        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.AlertBJ(System.String,System.String,System.String,System.String,System.String,System.String)">
+        <member name="F:YiSha.Admin.WebApi.Controllers.ThreeDController.AlarmEpisodeStates">
+            <summary>
+            报警段状态（进程内存）：key = AlarmLayer|Source_SYS|Param_Key|DataType。
+            越限写入时占位，前端检测到回落时调 AlertRecover 清除；
+            占位期间同一测点的重复越限不再写入，实现"连续报警只记首次越限，
+            恢复后再次越限才重新记录"。
+            进程重启状态会丢失：浏览器端 triggeredSet 仍持有触发标记不会重复上报，
+            影响最多是重启后刷新页面时同一段报警多写一条，可接受。
+            </summary>
+        </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.AlertBJ(System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String)">
             <summary>
              报警自己添加接口
             </summary>
@@ -319,6 +364,18 @@
             <param name="Param_Value2"></param>
             <param name="Source_SYS"></param>
             <param name="AlarmLayer"></param>
+            <param name="Param_Value1_Time">值(3K)的数据时间戳（可选，与报警时间区分）</param>
+            <param name="Param_Value2_Time">值(KNS)的数据时间戳（可选，与报警时间区分）</param>
+        </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.AlertRecover(System.String,System.String,System.String,System.String)">
+            <summary>
+            报警恢复信号：前端检测到测点由越限回落到正常时调用，结束该测点的报警段，
+            之后再次越限才会重新写入预报警。幂等：重复调用/无对应报警段时直接忽略。
+            </summary>
+            <param name="Param_Key">点名</param>
+            <param name="Source_SYS">所属系统</param>
+            <param name="AlarmLayer">报警层级</param>
+            <param name="DataType">数据类型（与 AlertBJ 保持一致）</param>
         </member>
         <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.AlertBJNum(System.String,System.String)">
             <summary>
@@ -384,6 +441,28 @@
             <param name="StateB"></param>
             <returns></returns>
         </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.ThreeRightViewPlayback(System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+             三层右边View（历史回放版）：参数与 ThreeRightView 相同，额外支持倍速和停止控制。
+             参数名 Multiple/Stop 与二/三层页面 URL 参数（url.json 集成模板）保持一致。
+            </summary>
+            <param name="PointNameA">A侧点名（逗号分隔）</param>
+            <param name="PointNameB">B侧点名（逗号分隔）</param>
+            <param name="DataType">数据类型（0 实时数据 1 历史数据）</param>
+            <param name="StartTimeA">A侧查询时刻</param>
+            <param name="StartTimeB">B侧查询时刻</param>
+            <param name="StateA">A侧数据源（0=KNS，其他=FSS）</param>
+            <param name="StateB">B侧数据源（0=KNS，其他=FSS）</param>
+            <param name="Multiple">倍速（整数，默认1）。历史模式下查询窗口由 [t, t+1秒) 扩为 [t, t+Multiple秒)，仍取窗口内第一条数据；
+            调用方回放游标按 Multiple 秒步进即可实现倍速回放，窗口放宽后稀疏数据也不易查空。实时模式忽略该参数。</param>
+            <param name="Stop">是否停止（"1"=停止）：停止时直接返回空列表，不查询 IoTDB</param>
+            <returns></returns>
+        </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.ThreeRightViewCore(System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Int32)">
+            <summary>
+            ThreeRightView 共用实现：multiple 为历史模式查询窗口秒数（原行为等价于 multiple=1）
+            </summary>
+        </member>
         <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.ShadowCloudData(System.String,System.String,System.String,System.String)">
             <summary>
              影子云接口
@@ -426,7 +505,7 @@
             <param name="Time">时间（2026-05-11 08:11:47）</param>
             <returns></returns>
         </member>
-        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.ShadowCloudData2(System.String,System.String,System.String)">
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.ShadowCloudData2(System.String,System.String,System.String,System.String,System.String,System.String,System.String)">
             <summary>
             第一层点数据
             </summary>
@@ -434,7 +513,29 @@
             <param name="Time">时间（2026-05-11 08:11:47）</param>
             <param name="differencePercent">量程(默认5)</param>
             <returns></returns>
+            <summary>
+            一层影子云数据（KNS/FSS 同名对比 + 服务端报警判断）。
+            </summary>
+            <param name="PointName">点名（逗号分隔，自动拼 root.KNS.AA5.* / root.FSS.AA5.* 双库前缀）</param>
+            <param name="Time">历史查询时刻（不传=实时最新值）</param>
+            <param name="differencePercent">未使用（历史遗留死参数）</param>
+            <param name="Multiple">倍速（可选，默认1）：带 Time 时查询窗口由 [T, T+1秒) 扩为 [T, T+Multiple秒)，取窗口内最新值；
+            调用方把 Time 游标按 Multiple 秒步进即可实现倍速回放，窗口放宽后毫秒不对齐整秒的测点也不易查空</param>
+            <param name="Stop">是否停止（可选，"1"=停止）：停止时直接返回空列表，不查询 IoTDB</param>
+            <param name="TimeKNS">KNS 侧查询时刻（可选，不传回退到 Time）：与 TimeFSS 不同时拆成两条 SQL 分别查双库</param>
+            <param name="TimeFSS">FSS 侧查询时刻（可选，不传回退到 Time）</param>
             
+        </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.BuildLastSql(System.String,System.String,System.Int32)">
+            <summary>
+            拼 last* 查询 SQL：time 为空查最新值；否则按 [time, time+multiple秒) 区间查，last* 取窗口内最新值
+            （测点时间戳不一定对齐整秒，区间查询避免 time= 精确匹配毫秒查空）
+            </summary>
+        </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.MergeLastResults(YiSha.Model.IotDBData.IotDBinfoLow,YiSha.Model.IotDBData.IotDBinfoLow)">
+            <summary>
+            合并两次 last* 查询的结果（values/timestamps 均为与各列并行的行结构，逐行拼接）
+            </summary>
         </member>
         <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.FeatureQuantityData(System.String,System.String,System.String)">
             <summary>
@@ -498,6 +599,24 @@
             <summary>
             Swagger 全局参数：给每个接口加上 ApiToken 请求头输入框，
             便于在 Swagger 页面（/api-doc）上直接测试需要登录token的接口
+            </summary>
+        </member>
+        <member name="T:YiSha.Admin.WebApi.PreAlertRemindJob">
+            <summary>
+            预报警超时未处理重报任务（2026-12-01 客户需求）：
+            每隔 ScanInterval 扫描一次，超过 TimeoutMinutes 分钟仍未处理（Status=0）的预报警，
+            复制一条新记录（Status=0，Remark="超时未处理重报"）并把原记录置为已重报（Status=3）。
+            异常只记录日志，绝不影响 WebApi 进程。
+            </summary>
+        </member>
+        <member name="F:YiSha.Admin.WebApi.PreAlertRemindJob.ScanInterval">
+            <summary>
+            扫描间隔（比超时时间短，保证重报及时）
+            </summary>
+        </member>
+        <member name="F:YiSha.Admin.WebApi.PreAlertRemindJob.TimeoutMinutes">
+            <summary>
+            未处理超时时间（分钟）
             </summary>
         </member>
     </members>

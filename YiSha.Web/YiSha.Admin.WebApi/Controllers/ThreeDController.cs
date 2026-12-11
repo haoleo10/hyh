@@ -5,6 +5,7 @@ using NPOI.POIFS.Crypt.Dsig;
 using NPOI.SS.Formula.Functions;
 using Quartz;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 using System.Linq;
@@ -134,7 +135,7 @@ namespace YiSha.Admin.WebApi.Controllers
                 // 时间参数需要加引号（IoTDB SQL 要求字符串常量用单引号）
                 var start = DateTime.TryParse(startTime, out var s) ? s.ToString("yyyy-MM-dd HH:mm:ss") : "1970-01-01 00:00:00";
                 var end = DateTime.TryParse(endTime, out var e) ? e.ToString("yyyy-MM-dd HH:mm:ss") : "2038-01-01 00:00:00";
-                return $"{{\"sql\":\"select * from root.KNS.AA5.*{systemName}*,root.FSS.AA5.*{systemName}* where time = {start} limit 9000\" }}";
+                return $"{{\"sql\":\"select * from root.KNS.AA5.*{systemName}*,root.FSS.AA5.*{systemName}* where time = {start} limit 100000\" }}";
             }
         }
 
@@ -199,8 +200,8 @@ namespace YiSha.Admin.WebApi.Controllers
             if (DataType == "1")
             {
                 // 历史模式：KNS、3K 各用各的时间分两次查询，合并后再配对
-                string jsonKns = "{\"sql\":\"select * value from root.KNS.AA5.*" + SystemName + "* where time=" + DateTime.Parse(StartTimeKNS).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
-                string json3k = "{\"sql\":\"select * value from root.FSS.AA5.*" + SystemName + "* where time=" + DateTime.Parse(StartTime3K).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
+                string jsonKns = "{\"sql\":\"select * value from root.KNS.AA5.*" + SystemName + "* where time=" + DateTime.Parse(StartTimeKNS).ToString("yyyy-MM-dd HH:mm:ss") + " limit 100000\" }";
+                string json3k = "{\"sql\":\"select * value from root.FSS.AA5.*" + SystemName + "* where time=" + DateTime.Parse(StartTime3K).ToString("yyyy-MM-dd HH:mm:ss") + " limit 100000\" }";
                 IotDBinfoLow knsData = await QueryIotDB(jsonKns, url);
                 IotDBinfoLow fssData = await QueryIotDB(json3k, url);
                 jsonData = MergeIotDBResults(knsData, fssData);
@@ -264,6 +265,16 @@ namespace YiSha.Admin.WebApi.Controllers
 
             public string Reactor_Path { get; set; }
             public string Reactor_Value { get; set; }
+
+            /// <summary>
+            /// FSS(3K)侧数据的时间戳
+            /// </summary>
+            public string FSS_Time { get; set; }
+
+            /// <summary>
+            /// KNS(Reactor)侧数据的时间戳
+            /// </summary>
+            public string Reactor_Time { get; set; }
 
             public bool? IsAlert { get; set; }
             public int? WarningValue  { get; set; }
@@ -357,6 +368,8 @@ namespace YiSha.Admin.WebApi.Controllers
 
                             // ★ 将 long 时间戳转换为 DateTime（这里使用 UTC 时间，可根据需求调整）
                             DateTime timestampDateTime = DateTimeOffset.FromUnixTimeMilliseconds(timestamps[t]).UtcDateTime;
+                            // 两侧数据共用该行的时间戳（历史查询按同一时间点对齐）
+                            string rowTime = DateTimeOffset.FromUnixTimeMilliseconds(timestamps[t]).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
                             try
                             {
                                 result.Add(new DeviceMatchResult
@@ -365,8 +378,10 @@ namespace YiSha.Admin.WebApi.Controllers
                                     DeviceCode = code,
                                     FSS_Path = fssDic[code].path,
                                     FSS_Value = fssDic[code].value.ToString("F3"),
+                                    FSS_Time = rowTime,
                                     Reactor_Path = reactorInfo.path,
-                                    Reactor_Value = reactorInfo.value.ToString("F3")
+                                    Reactor_Value = reactorInfo.value.ToString("F3"),
+                                    Reactor_Time = rowTime
                                 });
                             }
                             catch (Exception ex)
@@ -386,26 +401,27 @@ namespace YiSha.Admin.WebApi.Controllers
                 var paths = data.values[0];
                 var values = data.values[1];
 
-                // 字典：key=设备编号，value=(路径,值)
-                var fssDic = new Dictionary<string, (string path, string value)>();
-                var reactorDic = new Dictionary<string, (string path, string value)>();
+                // 字典：key=设备编号，value=(路径,值,该列数据时间戳)
+                var fssDic = new Dictionary<string, (string path, string value, string time)>();
+                var reactorDic = new Dictionary<string, (string path, string value, string time)>();
 
                 for (int i = 0; i < paths.Count; i++)
                 {
                     var path = paths[i];
                     var value = values[i];
                     var code = ExtractDeviceCode(path);
+                    string columnTime = GetColumnTime(data, i);
 
                     if (string.IsNullOrEmpty(code)) continue;
 
                     // 分类存入 FSS / Reactor
                     if (path.StartsWith("root.FSS"))
                     {
-                        fssDic[code] = (path, value);
+                        fssDic[code] = (path, value, columnTime);
                     }
                     else if (path.StartsWith("root.KNS"))
                     {
-                        reactorDic[code] = (path, value);
+                        reactorDic[code] = (path, value, columnTime);
                     }
                 }
 
@@ -419,14 +435,16 @@ namespace YiSha.Admin.WebApi.Controllers
                             if (code.Length < 2 || char.ToUpper(code[^2]) != Model)
                                 continue;
 
-                        }                   
+                        }
                         result.Add(new DeviceMatchResult
                         {
                             DeviceCode = code,
                             FSS_Path = fssDic[code].path,
                             FSS_Value = double.Parse(fssDic[code].value).ToString("F3"),
+                            FSS_Time = fssDic[code].time,
                             Reactor_Path = reactorInfo.path,
-                            Reactor_Value = double.Parse(reactorInfo.value).ToString("F3")
+                            Reactor_Value = double.Parse(reactorInfo.value).ToString("F3"),
+                            Reactor_Time = reactorInfo.time
                         });
                     }
                     else if (includeSingleSide)
@@ -442,6 +460,7 @@ namespace YiSha.Admin.WebApi.Controllers
                             DeviceCode = code,
                             FSS_Path = fssDic[code].path,
                             FSS_Value = double.Parse(fssDic[code].value).ToString("F3"),
+                            FSS_Time = fssDic[code].time,
                             Reactor_Path = null,
                             Reactor_Value = null
                         });
@@ -465,12 +484,33 @@ namespace YiSha.Admin.WebApi.Controllers
                             FSS_Path = null,
                             FSS_Value = null,
                             Reactor_Path = reactorDic[code].path,
-                            Reactor_Value = double.Parse(reactorDic[code].value).ToString("F3")
+                            Reactor_Value = double.Parse(reactorDic[code].value).ToString("F3"),
+                            Reactor_Time = reactorDic[code].time
                         });
                     }
                 }
             }
             return result;
+        }
+
+        /// <summary>
+        /// 取 last* 查询结果中第 index 列的时间戳（毫秒），格式化为本地时间字符串；取不到返回 null
+        /// </summary>
+        private static string GetColumnTime(IotDBinfoLow data, int index)
+        {
+            if (data == null) return null;
+            // last* 查询：timestamps 与各列并行
+            if (data.timestamps != null && data.timestamps.Count > index && data.timestamps[index] > 0)
+            {
+                return DateTimeOffset.FromUnixTimeMilliseconds(data.timestamps[index]).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            }
+            // 兜底：values 第 3 行为时间戳的返回格式
+            if (data.values != null && data.values.Count >= 3 && index < (data.values[2]?.Count ?? 0)
+                && long.TryParse(data.values[2][index], out long ms) && ms > 0)
+            {
+                return DateTimeOffset.FromUnixTimeMilliseconds(ms).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            }
+            return null;
         }
 
         /// <summary>
@@ -726,6 +766,20 @@ namespace YiSha.Admin.WebApi.Controllers
 
         private ParamAlertsService paramAlertsService = new ParamAlertsService();
 
+        /// <summary>
+        /// 报警段状态（进程内存）：key = AlarmLayer|Source_SYS|Param_Key|DataType。
+        /// 越限写入时占位，前端检测到回落时调 AlertRecover 清除；
+        /// 占位期间同一测点的重复越限不再写入，实现"连续报警只记首次越限，
+        /// 恢复后再次越限才重新记录"。
+        /// 进程重启状态会丢失：浏览器端 triggeredSet 仍持有触发标记不会重复上报，
+        /// 影响最多是重启后刷新页面时同一段报警多写一条，可接受。
+        /// </summary>
+        private static readonly ConcurrentDictionary<string, byte> AlarmEpisodeStates = new ConcurrentDictionary<string, byte>();
+
+        private static string BuildEpisodeKey(string alarmLayer, string sourceSys, string paramKey, string dataType)
+        {
+            return alarmLayer + "|" + sourceSys + "|" + paramKey + "|" + dataType;
+        }
 
         /// <summary>
         ///  报警自己添加接口
@@ -735,16 +789,22 @@ namespace YiSha.Admin.WebApi.Controllers
         /// <param name="Param_Value2"></param>
         /// <param name="Source_SYS"></param>
         /// <param name="AlarmLayer"></param>
+        /// <param name="Param_Value1_Time">值(3K)的数据时间戳（可选，与报警时间区分）</param>
+        /// <param name="Param_Value2_Time">值(KNS)的数据时间戳（可选，与报警时间区分）</param>
         [HttpGet]
-        public async Task AlertBJ([FromQuery] string Param_Key, [FromQuery] string Param_Value1, [FromQuery] string Param_Value2, [FromQuery] string Source_SYS, [FromQuery] string AlarmLayer ,[FromQuery] string DataType)
+        public async Task AlertBJ([FromQuery] string Param_Key, [FromQuery] string Param_Value1, [FromQuery] string Param_Value2, [FromQuery] string Source_SYS, [FromQuery] string AlarmLayer ,[FromQuery] string DataType,
+            [FromQuery] string Param_Value1_Time = null, [FromQuery] string Param_Value2_Time = null)
         {
             // 注意：此方法必须为 async Task 而非 async void，
             // async void 中逃逸的异常会直接崩溃 w3wp 进程，导致 IIS 应用池频繁停止
             try
             {
+                // 两个值各自的数据时间戳：解析失败/未传则为 null，不影响原有写入流程
+                DateTime? valueTime3K = DateTime.TryParse(Param_Value1_Time, out DateTime vt3k) ? vt3k : (DateTime?)null;
+                DateTime? valueTimeKNS = DateTime.TryParse(Param_Value2_Time, out DateTime vtkns) ? vtkns : (DateTime?)null;
+
                 // 触发报警写入预报警表（param_pre_alerts），人工确认后才进入报警列表
                 PreAlertsService preAlertsService = new PreAlertsService();
-                List<PreAlertsEntity> paramAlertsEntities = await preAlertsService.GetLists(AlarmLayer, Source_SYS);
 
                 if (!int.TryParse(AlarmLayer, out int alarmLayer))
                 {
@@ -752,83 +812,52 @@ namespace YiSha.Admin.WebApi.Controllers
                     return;
                 }
 
-                if (paramAlertsEntities.Count == 0)
+                // 去重（2026-12-01 起改为报警段模式，替代"Status=0 未处理"判断）：
+                // 同一测点的报警段未结束时（前端未发恢复信号）不再重复写入；
+                // 前端回落时调 AlertRecover 清除占位，再次越限即可重新记录。
+                // 这样"恢复后再次报警"即使上一条预报警还没人处理，也能正常写入。
+                string episodeKey = BuildEpisodeKey(AlarmLayer, Source_SYS, Param_Key, DataType);
+                if (!AlarmEpisodeStates.TryAdd(episodeKey, 1))
                 {
-                    PreAlertsEntity entity = new PreAlertsEntity();
-                    entity.Name = "警报参数：" + entity.Param_Key;
-                    entity.Param_Key = Param_Key;
-                    entity.Param_Value = Param_Value1;
-                    entity.Param_Value1 = Param_Value2;
-
-                    entity.Source_SYS = Source_SYS;
-                    entity.AlarmLayer = alarmLayer;
-                    await preAlertsService.SaveForm(entity);
                     return;
                 }
+
+                PreAlertsEntity entity = new PreAlertsEntity();
+                entity.Name = "警报参数：" + Param_Key;
+                entity.Param_Key = Param_Key;
+                entity.Param_Value = Param_Value1;
+                entity.Param_Value1 = Param_Value2;
+                entity.Param_Value_Time = valueTime3K;
+                entity.Param_Value1_Time = valueTimeKNS;
+
+                entity.Source_SYS = Source_SYS;
+                entity.AlarmLayer = alarmLayer;
                 if (DataType == "1")
                 {
-                    DateTime now = DateTime.Now;
-                    // 半小时前的时间节点
-                    DateTime halfHourAgo = now.AddMinutes(5);
-                    // LINQ 筛选（满足两个条件：Name严格等于ABP，时间大于等于半小时前）
-                    var filterList = paramAlertsEntities
-                        .Where(p => p.Param_Key == Param_Key
-                                    && p.BaseCreateTime >= halfHourAgo
-                                    && p.BaseCreateTime <= now)
-                        .ToList();
-
-                    if (filterList.Count > 0)
-                    {
-                        return;
-                    }
-                    else
-                    {
-                        PreAlertsEntity entity = new PreAlertsEntity();
-                        entity.Param_Key = Param_Key;
-                        entity.Param_Value = Param_Value1;
-                        entity.Param_Value1 = Param_Value2;
-
-                        entity.Source_SYS = Source_SYS;
-                        entity.AlarmLayer = alarmLayer;
-                        entity.Remark = "快速演变";
-                        await preAlertsService.SaveForm(entity);
-                    }
+                    entity.Remark = "快速演变";
                 }
-                else
-                {
-                    DateTime now = DateTime.Now;
-                    // 半小时前的时间节点
-                    DateTime halfHourAgo = now.AddMinutes(-30);
-                    // LINQ 筛选（满足两个条件：Name严格等于ABP，时间大于等于半小时前）
-                    var filterList = paramAlertsEntities
-                        .Where(p => p.Param_Key == Param_Key
-                                    && p.BaseCreateTime >= halfHourAgo
-                                    && p.BaseCreateTime <= now)
-                        .ToList();
-
-                    if (filterList.Count > 0)
-                    {
-                        return;
-                    }
-                    else
-                    {
-                        PreAlertsEntity entity = new PreAlertsEntity();
-                        entity.Param_Key = Param_Key;
-                        entity.Param_Value = Param_Value1;
-                        entity.Param_Value1 = Param_Value2;
-
-                        entity.Source_SYS = Source_SYS;
-                        entity.AlarmLayer = alarmLayer;
-                        await preAlertsService.SaveForm(entity);
-                    }
-
-                }
+                await preAlertsService.SaveForm(entity);
             }
             catch (Exception ex)
             {
                 // 吞掉异常并记录日志，绝不能让异常逃逸出此方法导致进程崩溃
                 _logger.LogError(ex, "AlertBJ 处理失败, Param_Key: {Param_Key}, AlarmLayer: {AlarmLayer}", Param_Key, AlarmLayer);
             }
+        }
+
+        /// <summary>
+        /// 报警恢复信号：前端检测到测点由越限回落到正常时调用，结束该测点的报警段，
+        /// 之后再次越限才会重新写入预报警。幂等：重复调用/无对应报警段时直接忽略。
+        /// </summary>
+        /// <param name="Param_Key">点名</param>
+        /// <param name="Source_SYS">所属系统</param>
+        /// <param name="AlarmLayer">报警层级</param>
+        /// <param name="DataType">数据类型（与 AlertBJ 保持一致）</param>
+        [HttpGet]
+        public void AlertRecover([FromQuery] string Param_Key, [FromQuery] string Source_SYS, [FromQuery] string AlarmLayer, [FromQuery] string DataType)
+        {
+            string episodeKey = BuildEpisodeKey(AlarmLayer, Source_SYS, Param_Key, DataType);
+            AlarmEpisodeStates.TryRemove(episodeKey, out _);
         }
 
         /// <summary>
@@ -1077,7 +1106,7 @@ namespace YiSha.Admin.WebApi.Controllers
                     ? e.ToString("yyyy-MM-dd HH:mm:ss")
                     : "2038-01-01 00:00:00";
 
-                return $"{{\"sql\":\"select * from {pointPaths} where time = {start} limit 9000\" }}";
+                return $"{{\"sql\":\"select * from {pointPaths} where time = {start} limit 100000\" }}";
             }
         }
 
@@ -1183,6 +1212,48 @@ namespace YiSha.Admin.WebApi.Controllers
         [HttpGet]
         public async Task<List<DeviceMatchResult>> ThreeRightView([FromQuery] string PointNameA, [FromQuery] string PointNameB, [FromQuery] string DataType, [FromQuery] string StartTimeA, [FromQuery] string StartTimeB, [FromQuery] string StateA, [FromQuery] string StateB)
         {
+            return await ThreeRightViewCore(PointNameA, PointNameB, DataType, StartTimeA, StartTimeB, StateA, StateB, 1);
+        }
+
+        /// <summary>
+        ///  三层右边View（历史回放版）：参数与 ThreeRightView 相同，额外支持倍速和停止控制。
+        ///  参数名 Multiple/Stop 与二/三层页面 URL 参数（url.json 集成模板）保持一致。
+        /// </summary>
+        /// <param name="PointNameA">A侧点名（逗号分隔）</param>
+        /// <param name="PointNameB">B侧点名（逗号分隔）</param>
+        /// <param name="DataType">数据类型（0 实时数据 1 历史数据）</param>
+        /// <param name="StartTimeA">A侧查询时刻</param>
+        /// <param name="StartTimeB">B侧查询时刻</param>
+        /// <param name="StateA">A侧数据源（0=KNS，其他=FSS）</param>
+        /// <param name="StateB">B侧数据源（0=KNS，其他=FSS）</param>
+        /// <param name="Multiple">倍速（整数，默认1）。历史模式下查询窗口由 [t, t+1秒) 扩为 [t, t+Multiple秒)，仍取窗口内第一条数据；
+        /// 调用方回放游标按 Multiple 秒步进即可实现倍速回放，窗口放宽后稀疏数据也不易查空。实时模式忽略该参数。</param>
+        /// <param name="Stop">是否停止（"1"=停止）：停止时直接返回空列表，不查询 IoTDB</param>
+        /// <returns></returns>
+        [HttpGet]
+        public async Task<List<DeviceMatchResult>> ThreeRightViewPlayback([FromQuery] string PointNameA, [FromQuery] string PointNameB, [FromQuery] string DataType, [FromQuery] string StartTimeA, [FromQuery] string StartTimeB, [FromQuery] string StateA, [FromQuery] string StateB, [FromQuery] string Multiple, [FromQuery] string Stop)
+        {
+            // 停止：不查 IoTDB，直接返回空
+            if (Stop == "1")
+            {
+                return new List<DeviceMatchResult>();
+            }
+
+            // 倍速：默认 1，非法值按 1 处理
+            int multiple = 1;
+            if (!string.IsNullOrWhiteSpace(Multiple))
+            {
+                int.TryParse(Multiple, out multiple);
+                if (multiple < 1) multiple = 1;
+            }
+            return await ThreeRightViewCore(PointNameA, PointNameB, DataType, StartTimeA, StartTimeB, StateA, StateB, multiple);
+        }
+
+        /// <summary>
+        /// ThreeRightView 共用实现：multiple 为历史模式查询窗口秒数（原行为等价于 multiple=1）
+        /// </summary>
+        private async Task<List<DeviceMatchResult>> ThreeRightViewCore(string PointNameA, string PointNameB, string DataType, string StartTimeA, string StartTimeB, string StateA, string StateB, int multiple)
+        {
             //接受返回数据字符串
             string responseBodyA = "";
             string responseBodyB = "";
@@ -1241,11 +1312,12 @@ namespace YiSha.Admin.WebApi.Controllers
                 }
                 else
                 {
-                    // 测点时间戳不一定对齐整秒（如 KNS 写在 .424 毫秒上），按 [t, t+1s) 区间匹配这一秒内的数据
+                    // 测点时间戳不一定对齐整秒（如 KNS 写在 .424 毫秒上），按 [t, t+multiple秒) 区间匹配窗口内的数据；
+                    // multiple 为倍速（ThreeRightView 恒传 1，行为与原来一致；ThreeRightViewPlayback 按倍速放宽窗口）
                     DateTime startTimeA = DateTime.Parse(StartTimeA);
                     DateTime startTimeB = DateTime.Parse(StartTimeB);
-                    jsonA = "{\"sql\":\"select *  from " + pointA + " where time >=" + startTimeA.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeA.AddSeconds(1).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
-                    jsonB = "{\"sql\":\"select *  from " + pointB + " where time >=" + startTimeB.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeB.AddSeconds(1).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
+                    jsonA = "{\"sql\":\"select *  from " + pointA + " where time >=" + startTimeA.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeA.AddSeconds(multiple).ToString("yyyy-MM-dd HH:mm:ss") + " limit 100000\" }";
+                    jsonB = "{\"sql\":\"select *  from " + pointB + " where time >=" + startTimeB.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeB.AddSeconds(multiple).ToString("yyyy-MM-dd HH:mm:ss") + " limit 100000\" }";
 
 
                 }
@@ -1284,6 +1356,7 @@ namespace YiSha.Admin.WebApi.Controllers
                 {
                     deviceMatchResultsA[i].Reactor_Path = deviceMatchResultsB[i].FSS_Path;
                     deviceMatchResultsA[i].Reactor_Value = deviceMatchResultsB[i].FSS_Value;
+                    deviceMatchResultsA[i].Reactor_Time = deviceMatchResultsB[i].FSS_Time;
                 }
 
                 return deviceMatchResultsA;
@@ -1299,6 +1372,7 @@ namespace YiSha.Admin.WebApi.Controllers
                 {
                     deviceMatchResultsA[i].Reactor_Path = deviceMatchResultsB[i].FSS_Path;
                     deviceMatchResultsA[i].Reactor_Value = deviceMatchResultsB[i].FSS_Value;
+                    deviceMatchResultsA[i].Reactor_Time = deviceMatchResultsB[i].FSS_Time;
                 }
                 return deviceMatchResultsA;
             }
@@ -1322,6 +1396,13 @@ namespace YiSha.Admin.WebApi.Controllers
                 var pathsA = dataA.expressions;
                 var valuesA = dataA.values;
 
+                // 区间查询的时间戳：取窗口内第一条数据的时间
+                string firstRowTime = null;
+                if (dataA.timestamps != null && dataA.timestamps.Count > 0 && dataA.timestamps[0] > 0)
+                {
+                    firstRowTime = DateTimeOffset.FromUnixTimeMilliseconds(dataA.timestamps[0]).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                }
+
                 var reactorDicA = new Dictionary<string, (string path, string value)>();
 
                 for (int i = 0; i < pathsA.Count; i++)
@@ -1342,6 +1423,7 @@ namespace YiSha.Admin.WebApi.Controllers
                         DeviceCode = key,
                         FSS_Path = reactorDicA[key].path,
                         FSS_Value = double.Parse(reactorDicA[key].value).ToString("F3"),
+                        FSS_Time = firstRowTime,
                     });
                 }
 
@@ -1352,7 +1434,7 @@ namespace YiSha.Admin.WebApi.Controllers
                 var pathsA = dataA.values[0];
                 var valuesA = dataA.values[1];
 
-                var reactorDicA = new Dictionary<string, (string path, string value)>();
+                var reactorDicA = new Dictionary<string, (string path, string value, string time)>();
 
                 for (int i = 0; i < pathsA.Count; i++)
                 {
@@ -1360,7 +1442,7 @@ namespace YiSha.Admin.WebApi.Controllers
                     var valueA = valuesA[i];
                     var codeA = ExtractDeviceCode(pathA);
                     if (string.IsNullOrEmpty(codeA)) continue;
-                    reactorDicA[codeA] = (pathA, valueA);
+                    reactorDicA[codeA] = (pathA, valueA, GetColumnTime(dataA, i));
                 }
                 foreach (var key in reactorDicA.Keys)
                 {
@@ -1369,6 +1451,7 @@ namespace YiSha.Admin.WebApi.Controllers
                         DeviceCode = key,
                         FSS_Path = reactorDicA[key].path,
                         FSS_Value = double.Parse(reactorDicA[key].value).ToString("F3"),
+                        FSS_Time = reactorDicA[key].time,
                     });
                 }
 
@@ -1412,30 +1495,24 @@ namespace YiSha.Admin.WebApi.Controllers
 
             //接受错误信息
             string error = "";
+            IotDBinfoLow jsonData = null;
             using (HttpClient client = new HttpClient())
             {
                 // 添加Authorization头root.test_group.test_device
                 client.DefaultRequestHeaders.Add("Authorization", "cm9vdDpyb290");
-                //定义查询语句 
-                var json = "";
-                json = "{\"sql\":\"SELECT * FROM " + pointA + " where time >" + DateTime.Parse(StartTime).ToString("yyyy-MM-dd HH:mm:ss") + " and time<" + DateTime.Parse(EndTime).ToString("yyyy-MM-dd HH:mm:ss") + " limit 40000\" }";
-
 
                 //定义query接口
                 var url = GlobalContext.SystemConfig.IotDBURL;
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
                 try
                 {
-                    HttpResponseMessage response = await client.PostAsync(url, content);
-                    response.EnsureSuccessStatusCode();
-                    responseBody = await response.Content.ReadAsStringAsync();
+                    // 分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
+                    jsonData = await IotDBSegmentedQuery.QueryAsync(client, url, pointA, DateTime.Parse(StartTime), DateTime.Parse(EndTime));
                 }
                 catch (HttpRequestException e)
                 {
                     error = e.Message;
                 }
             }
-            IotDBinfoLow jsonData = JsonConvert.DeserializeObject<IotDBinfoLow>(responseBody);
             return jsonData;
 
         }
@@ -1548,26 +1625,15 @@ namespace YiSha.Admin.WebApi.Controllers
                         continue;
                     }
 
-                    // 3. 拼 SQL 并请求 IoTDB（与 ShadowCloudData 相同的查询方式）
-                    string json = "{\"sql\":\"SELECT * FROM " + sb
-                        + " where time >" + start.ToString("yyyy-MM-dd HH:mm:ss")
-                        + " and time<" + end.ToString("yyyy-MM-dd HH:mm:ss")
-                        + " limit 40000\" }";
-                    var content = new StringContent(json, Encoding.UTF8, "application/json");
-
+                    // 3. 分段拉取（与 ShadowCloudData 相同的查询方式）：
+                    // 超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据；
+                    // 分多段时总耗时会超过单次的 30 秒，超时放宽到 5 分钟
                     using var cts = CancellationTokenSource.CreateLinkedTokenSource(
                         CancellationToken.None,
                         HttpContext?.RequestAborted ?? CancellationToken.None);
-                    cts.CancelAfter(TimeSpan.FromSeconds(30));
+                    cts.CancelAfter(TimeSpan.FromMinutes(5));
 
-                    HttpResponseMessage response = await client.PostAsync(url, content, cts.Token);
-                    response.EnsureSuccessStatusCode();
-                    string responseBody = await response.Content.ReadAsStringAsync(cts.Token);
-
-                    if (!string.IsNullOrEmpty(responseBody))
-                    {
-                        result.Data = JsonConvert.DeserializeObject<IotDBinfoLow>(responseBody);
-                    }
+                    result.Data = await IotDBSegmentedQuery.QueryAsync(client, url, sb.ToString(), start, end, cts.Token);
                 }
                 catch (Exception ex)
                 {
@@ -1646,38 +1712,77 @@ namespace YiSha.Admin.WebApi.Controllers
         /// <param name="Time">时间（2026-05-11 08:11:47）</param>
         /// <param name="differencePercent">量程(默认5)</param>
         /// <returns></returns>
+        /// <summary>
+        /// 一层影子云数据（KNS/FSS 同名对比 + 服务端报警判断）。
+        /// </summary>
+        /// <param name="PointName">点名（逗号分隔，自动拼 root.KNS.AA5.* / root.FSS.AA5.* 双库前缀）</param>
+        /// <param name="Time">历史查询时刻（不传=实时最新值）</param>
+        /// <param name="differencePercent">未使用（历史遗留死参数）</param>
+        /// <param name="Multiple">倍速（可选，默认1）：带 Time 时查询窗口由 [T, T+1秒) 扩为 [T, T+Multiple秒)，取窗口内最新值；
+        /// 调用方把 Time 游标按 Multiple 秒步进即可实现倍速回放，窗口放宽后毫秒不对齐整秒的测点也不易查空</param>
+        /// <param name="Stop">是否停止（可选，"1"=停止）：停止时直接返回空列表，不查询 IoTDB</param>
+        /// <param name="TimeKNS">KNS 侧查询时刻（可选，不传回退到 Time）：与 TimeFSS 不同时拆成两条 SQL 分别查双库</param>
+        /// <param name="TimeFSS">FSS 侧查询时刻（可选，不传回退到 Time）</param>
         /// 
         [HttpGet]
-        public async Task<List<DeviceMatchResult>> ShadowCloudData2([FromQuery] string PointName, [FromQuery] string Time, [FromQuery] string differencePercent = "5")
+        public async Task<List<DeviceMatchResult>> ShadowCloudData2([FromQuery] string PointName, [FromQuery] string Time, [FromQuery] string differencePercent = "5", [FromQuery] string Multiple = null, [FromQuery] string Stop = null, [FromQuery] string TimeKNS = null, [FromQuery] string TimeFSS = null)
         {
+            // 停止：不查 IoTDB，直接返回空（与 ThreeRightViewPlayback 的 Stop 语义一致）
+            if (Stop == "1")
+            {
+                return new List<DeviceMatchResult>();
+            }
+
+            // 倍速：默认 1，非法值按 1 处理
+            int multiple = 1;
+            if (!string.IsNullOrWhiteSpace(Multiple))
+            {
+                int.TryParse(Multiple, out multiple);
+                if (multiple < 1) multiple = 1;
+            }
+
+            // 两侧时间段可独立：TimeKNS/TimeFSS 缺省回退到 Time（与 GetIOTDBThreeKNSAnd3K1 的分时段回退一致）
+            string timeKNS = string.IsNullOrWhiteSpace(TimeKNS) ? Time : TimeKNS;
+            string timeFSS = string.IsNullOrWhiteSpace(TimeFSS) ? Time : TimeFSS;
+
             //接受返回数据字符串
             string responseBody = "";
+            string responseBodyFSS = "";
             //接受错误信息
             string error = "";
             using (HttpClient client = new HttpClient())
             {
                 // 添加Authorization头root.test_group.test_device
                 client.DefaultRequestHeaders.Add("Authorization", "cm9vdDpyb290");
-                //定义查询语句 
-                var json = "";
-                if (!string.IsNullOrWhiteSpace(Time))
-                {
-                    json = "{\"sql\":\"select last* value from root.KNS.AA5.*" + PointName + ",root.FSS.AA5.*" + PointName + " where time =" + DateTime.Parse(Time).ToString("yyyy-MM-dd HH:mm:ss") + "\" }";
-
-                }
-                else
-                {
-                    json = "{\"sql\":\"select last* value from root.KNS.AA5.*" + PointName + ",root.FSS.AA5.*" + PointName + "\" }";
-                }
-
                 //定义query接口
                 var url = GlobalContext.SystemConfig.IotDBURL;
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
                 try
                 {
-                    HttpResponseMessage response = await client.PostAsync(url, content);
-                    response.EnsureSuccessStatusCode();
-                    responseBody = await response.Content.ReadAsStringAsync();
+                    if (timeKNS == timeFSS)
+                    {
+                        // 两侧同时刻（含实时模式：都为空）：一条 SQL 查双库，保持原有行为
+                        var json = BuildLastSql("root.KNS.AA5.*" + PointName + ",root.FSS.AA5.*" + PointName, timeKNS, multiple);
+                        var content = new StringContent(json, Encoding.UTF8, "application/json");
+                        HttpResponseMessage response = await client.PostAsync(url, content);
+                        response.EnsureSuccessStatusCode();
+                        responseBody = await response.Content.ReadAsStringAsync();
+                    }
+                    else
+                    {
+                        // 两侧时间段不同：拆两条 SQL 分别查 KNS、FSS，各自走各自的时间窗，返回前合并
+                        var jsonKNS = BuildLastSql("root.KNS.AA5.*" + PointName, timeKNS, multiple);
+                        var jsonFSS = BuildLastSql("root.FSS.AA5.*" + PointName, timeFSS, multiple);
+
+                        var contentKNS = new StringContent(jsonKNS, Encoding.UTF8, "application/json");
+                        HttpResponseMessage responseKNS = await client.PostAsync(url, contentKNS);
+                        responseKNS.EnsureSuccessStatusCode();
+                        responseBody = await responseKNS.Content.ReadAsStringAsync();
+
+                        var contentFSS = new StringContent(jsonFSS, Encoding.UTF8, "application/json");
+                        HttpResponseMessage responseFSS = await client.PostAsync(url, contentFSS);
+                        responseFSS.EnsureSuccessStatusCode();
+                        responseBodyFSS = await responseFSS.Content.ReadAsStringAsync();
+                    }
                 }
                 catch (HttpRequestException e)
                 {
@@ -1685,7 +1790,18 @@ namespace YiSha.Admin.WebApi.Controllers
                 }
             }
 
-            IotDBinfoLow jsonData = JsonConvert.DeserializeObject<IotDBinfoLow>(responseBody);
+            IotDBinfoLow jsonData;
+            if (!string.IsNullOrEmpty(responseBodyFSS))
+            {
+                // 合并双库结果（KNS 在前、FSS 在后，与单条 SQL 查双库的列顺序一致）
+                jsonData = MergeLastResults(
+                    JsonConvert.DeserializeObject<IotDBinfoLow>(responseBody),
+                    JsonConvert.DeserializeObject<IotDBinfoLow>(responseBodyFSS));
+            }
+            else
+            {
+                jsonData = JsonConvert.DeserializeObject<IotDBinfoLow>(responseBody);
+            }
             Param_RangeService Param_RangeService = new Param_RangeService();
             if (jsonData != null)
             {
@@ -1732,6 +1848,49 @@ namespace YiSha.Admin.WebApi.Controllers
                 return deviceMatchResults;
             }
             return null;
+        }
+
+        /// <summary>
+        /// 拼 last* 查询 SQL：time 为空查最新值；否则按 [time, time+multiple秒) 区间查，last* 取窗口内最新值
+        /// （测点时间戳不一定对齐整秒，区间查询避免 time= 精确匹配毫秒查空）
+        /// </summary>
+        private static string BuildLastSql(string paths, string time, int multiple)
+        {
+            if (string.IsNullOrWhiteSpace(time))
+            {
+                return "{\"sql\":\"select last* value from " + paths + "\" }";
+            }
+            DateTime startTime = DateTime.Parse(time);
+            return "{\"sql\":\"select last* value from " + paths + " where time >=" + startTime.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTime.AddSeconds(multiple).ToString("yyyy-MM-dd HH:mm:ss") + "\" }";
+        }
+
+        /// <summary>
+        /// 合并两次 last* 查询的结果（values/timestamps 均为与各列并行的行结构，逐行拼接）
+        /// </summary>
+        private static IotDBinfoLow MergeLastResults(IotDBinfoLow a, IotDBinfoLow b)
+        {
+            if (a == null || a.values == null || a.values.Count == 0) return b;
+            if (b == null || b.values == null || b.values.Count == 0) return a;
+
+            var merged = new IotDBinfoLow
+            {
+                expressions = a.expressions,
+                column_names = a.column_names,
+                data_types = a.data_types,
+                timestamps = new List<long>(),
+                values = new List<List<string>>()
+            };
+            int rows = Math.Max(a.values.Count, b.values.Count);
+            for (int i = 0; i < rows; i++)
+            {
+                var row = new List<string>();
+                if (i < a.values.Count && a.values[i] != null) row.AddRange(a.values[i]);
+                if (i < b.values.Count && b.values[i] != null) row.AddRange(b.values[i]);
+                merged.values.Add(row);
+            }
+            if (a.timestamps != null) merged.timestamps.AddRange(a.timestamps);
+            if (b.timestamps != null) merged.timestamps.AddRange(b.timestamps);
+            return merged;
         }
 
         /// <summary>

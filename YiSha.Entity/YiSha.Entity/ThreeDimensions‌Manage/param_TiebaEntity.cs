@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Newtonsoft.Json;
 using System.ComponentModel.DataAnnotations.Schema;
 using YiSha.Util;
@@ -35,6 +35,14 @@ namespace YiSha.Entity.ThreeDimensions‌Manage
         /// <returns></returns>
         /// 
         public string Param_Value1 { get; set; }
+        /// <summary>
+        /// 值(3K)的数据时间戳（与发帖/报警时间区分）
+        /// </summary>
+        public DateTime? Param_Value_Time { get; set; }
+        /// <summary>
+        /// 值(KNS)的数据时间戳（与发帖/报警时间区分）
+        /// </summary>
+        public DateTime? Param_Value1_Time { get; set; }
         /// <summary>
         /// 所属系统
         /// </summary>
