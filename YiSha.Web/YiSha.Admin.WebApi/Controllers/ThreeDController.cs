@@ -135,7 +135,7 @@ namespace YiSha.Admin.WebApi.Controllers
                 // 时间参数需要加引号（IoTDB SQL 要求字符串常量用单引号）
                 var start = DateTime.TryParse(startTime, out var s) ? s.ToString("yyyy-MM-dd HH:mm:ss") : "1970-01-01 00:00:00";
                 var end = DateTime.TryParse(endTime, out var e) ? e.ToString("yyyy-MM-dd HH:mm:ss") : "2038-01-01 00:00:00";
-                return $"{{\"sql\":\"select * from root.KNS.AA5.*{systemName}*,root.FSS.AA5.*{systemName}* where time = {start} limit 100000\" }}";
+                return $"{{\"sql\":\"select * from root.KNS.AA5.*{systemName}*,root.FSS.AA5.*{systemName}* where time = {start} limit 50000\" }}";
             }
         }
 
@@ -200,8 +200,8 @@ namespace YiSha.Admin.WebApi.Controllers
             if (DataType == "1")
             {
                 // 历史模式：KNS、3K 各用各的时间分两次查询，合并后再配对
-                string jsonKns = "{\"sql\":\"select * value from root.KNS.AA5.*" + SystemName + "* where time=" + DateTime.Parse(StartTimeKNS).ToString("yyyy-MM-dd HH:mm:ss") + " limit 100000\" }";
-                string json3k = "{\"sql\":\"select * value from root.FSS.AA5.*" + SystemName + "* where time=" + DateTime.Parse(StartTime3K).ToString("yyyy-MM-dd HH:mm:ss") + " limit 100000\" }";
+                string jsonKns = "{\"sql\":\"select * value from root.KNS.AA5.*" + SystemName + "* where time=" + DateTime.Parse(StartTimeKNS).ToString("yyyy-MM-dd HH:mm:ss") + " limit 50000\" }";
+                string json3k = "{\"sql\":\"select * value from root.FSS.AA5.*" + SystemName + "* where time=" + DateTime.Parse(StartTime3K).ToString("yyyy-MM-dd HH:mm:ss") + " limit 50000\" }";
                 IotDBinfoLow knsData = await QueryIotDB(jsonKns, url);
                 IotDBinfoLow fssData = await QueryIotDB(json3k, url);
                 jsonData = MergeIotDBResults(knsData, fssData);
@@ -1106,7 +1106,7 @@ namespace YiSha.Admin.WebApi.Controllers
                     ? e.ToString("yyyy-MM-dd HH:mm:ss")
                     : "2038-01-01 00:00:00";
 
-                return $"{{\"sql\":\"select * from {pointPaths} where time = {start} limit 100000\" }}";
+                return $"{{\"sql\":\"select * from {pointPaths} where time = {start} limit 50000\" }}";
             }
         }
 
@@ -1316,8 +1316,8 @@ namespace YiSha.Admin.WebApi.Controllers
                     // multiple 为倍速（ThreeRightView 恒传 1，行为与原来一致；ThreeRightViewPlayback 按倍速放宽窗口）
                     DateTime startTimeA = DateTime.Parse(StartTimeA);
                     DateTime startTimeB = DateTime.Parse(StartTimeB);
-                    jsonA = "{\"sql\":\"select *  from " + pointA + " where time >=" + startTimeA.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeA.AddSeconds(multiple).ToString("yyyy-MM-dd HH:mm:ss") + " limit 100000\" }";
-                    jsonB = "{\"sql\":\"select *  from " + pointB + " where time >=" + startTimeB.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeB.AddSeconds(multiple).ToString("yyyy-MM-dd HH:mm:ss") + " limit 100000\" }";
+                    jsonA = "{\"sql\":\"select *  from " + pointA + " where time >=" + startTimeA.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeA.AddSeconds(multiple).ToString("yyyy-MM-dd HH:mm:ss") + " limit 50000\" }";
+                    jsonB = "{\"sql\":\"select *  from " + pointB + " where time >=" + startTimeB.ToString("yyyy-MM-dd HH:mm:ss") + " and time <" + startTimeB.AddSeconds(multiple).ToString("yyyy-MM-dd HH:mm:ss") + " limit 50000\" }";
 
 
                 }
@@ -1505,7 +1505,7 @@ namespace YiSha.Admin.WebApi.Controllers
                 var url = GlobalContext.SystemConfig.IotDBURL;
                 try
                 {
-                    // 分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
+                    // 分段拉取：超过单段 limit(50000) 时自动续查合并，保证大时间段不丢数据
                     jsonData = await IotDBSegmentedQuery.QueryAsync(client, url, pointA, DateTime.Parse(StartTime), DateTime.Parse(EndTime));
                 }
                 catch (HttpRequestException e)
@@ -1626,7 +1626,7 @@ namespace YiSha.Admin.WebApi.Controllers
                     }
 
                     // 3. 分段拉取（与 ShadowCloudData 相同的查询方式）：
-                    // 超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据；
+                    // 超过单段 limit(50000) 时自动续查合并，保证大时间段不丢数据；
                     // 分多段时总耗时会超过单次的 30 秒，超时放宽到 5 分钟
                     using var cts = CancellationTokenSource.CreateLinkedTokenSource(
                         CancellationToken.None,

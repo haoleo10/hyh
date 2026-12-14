@@ -178,7 +178,7 @@
         <member name="T:YiSha.Admin.WebApi.Controllers.IotDBSegmentedQuery">
             <summary>
             IoTDB 历史区间查询的分段拉取（游标续查）。
-            服务端 rest_query_default_row_size_limit=100000，单段带 limit 100000 查询；
+            服务端单查询硬上限 50000 行（超过报 code 708），单段带 limit 50000 查询；
             返回行数等于 limit 视为被截断，以本段最后一个时间戳 +1ms 为下一段起点继续查，
             直到返回行数小于 limit 为止，全部段合并后返回，保证大时间段数据不丢。
             </summary>

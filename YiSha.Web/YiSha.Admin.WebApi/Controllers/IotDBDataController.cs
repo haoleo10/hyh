@@ -102,7 +102,7 @@ namespace YiSha.Admin.WebApi.Controllers
 
                 // 添加Authorization头root.test_group.test_device
                 client.DefaultRequestHeaders.Add("Authorization", "cm9vdDpyb290");
-                //分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
+                //分段拉取：超过单段 limit(50000) 时自动续查合并，保证大时间段不丢数据
 
                 //定义query接口
                 var url = GlobalContext.SystemConfig.IotDBURLNew;
@@ -217,7 +217,7 @@ namespace YiSha.Admin.WebApi.Controllers
 
                 // 添加Authorization头root.test_group.test_device
                 client.DefaultRequestHeaders.Add("Authorization", "cm9vdDpyb290");
-                //分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
+                //分段拉取：超过单段 limit(50000) 时自动续查合并，保证大时间段不丢数据
 
                 //定义query接口
                 var url = GlobalContext.SystemConfig.IotDBURLNew;
@@ -270,7 +270,7 @@ namespace YiSha.Admin.WebApi.Controllers
 
                 // 添加Authorization头root.test_group.test_device
                 client.DefaultRequestHeaders.Add("Authorization", "cm9vdDpyb290");
-                //分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
+                //分段拉取：超过单段 limit(50000) 时自动续查合并，保证大时间段不丢数据
 
                 //定义query接口
                 var url = GlobalContext.SystemConfig.IotDBURLNew;
@@ -460,7 +460,7 @@ namespace YiSha.Admin.WebApi.Controllers
                     }
                 }
 
-                //分段拉取：超过单段 limit(100000) 时自动续查合并，保证大时间段不丢数据
+                //分段拉取：超过单段 limit(50000) 时自动续查合并，保证大时间段不丢数据
                 foreach (var seg in t_segmentedList)
                 {
                     try

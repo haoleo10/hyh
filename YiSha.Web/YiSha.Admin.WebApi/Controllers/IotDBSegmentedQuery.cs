@@ -11,13 +11,14 @@ namespace YiSha.Admin.WebApi.Controllers
 {
     /// <summary>
     /// IoTDB 历史区间查询的分段拉取（游标续查）。
-    /// 服务端 rest_query_default_row_size_limit=100000，单段带 limit 100000 查询；
+    /// 服务端单查询硬上限 50000 行（超过报 code 708），单段带 limit 50000 查询；
     /// 返回行数等于 limit 视为被截断，以本段最后一个时间戳 +1ms 为下一段起点继续查，
     /// 直到返回行数小于 limit 为止，全部段合并后返回，保证大时间段数据不丢。
     /// </summary>
     internal static class IotDBSegmentedQuery
     {
-        private const int SegmentLimit = 100000;
+        // 服务端单查询硬上限 50000 行（超过报 code 708），分段 limit 取 50000
+        private const int SegmentLimit = 50000;
 
         /// <summary>
         /// 分段查询 [start, end) 区间（首段保持原有边界语义 time > start and time &lt; end）。
