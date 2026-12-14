@@ -177,21 +177,22 @@
         </member>
         <member name="T:YiSha.Admin.WebApi.Controllers.IotDBSegmentedQuery">
             <summary>
-            IoTDB 历史区间查询的分段拉取（游标续查）。
-            服务端单查询硬上限 50000 行（超过报 code 708），单段带 limit 50000 查询；
-            返回行数等于 limit 视为被截断，以本段最后一个时间戳 +1ms 为下一段起点继续查，
-            直到返回行数小于 limit 为止，全部段合并后返回，保证大时间段数据不丢。
+            IoTDB 历史区间查询的分段拉取。
+            服务端对单查询数据集行数有硬上限 50000 行（超过报 code 708，limit 无法规避），
+            因此按时间段分段：初始段长 1 天，某段报 708 则段长减半重试，
+            数据稀疏的段（&lt;10000 行）之后段长加倍以减少请求次数；
+            各段合并后返回，保证大时间段数据不丢。
             </summary>
         </member>
         <member name="M:YiSha.Admin.WebApi.Controllers.IotDBSegmentedQuery.QueryAsync(System.Net.Http.HttpClient,System.String,System.String,System.DateTime,System.DateTime,System.Threading.CancellationToken)">
             <summary>
-            分段查询 [start, end) 区间（首段保持原有边界语义 time > start and time &lt; end）。
+            分段查询 (start, end) 区间（首段保持原有边界语义 time > start，后续段 time >= 段起点，不重不漏）。
             查询失败抛 HttpRequestException，由调用方按原有方式处理。
             </summary>
             <param name="client">已配置好请求头的 HttpClient</param>
             <param name="url">IoTDB REST 地址</param>
             <param name="paths">FROM 后的路径串（可逗号分隔多个）</param>
-            <param name="start">开始时间（不含）</param>
+            <param name="start">开始时间（首段不含）</param>
             <param name="end">结束时间（不含）</param>
             <param name="ct">取消令牌</param>
         </member>

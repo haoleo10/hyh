@@ -10,72 +10,91 @@ using YiSha.Model.IotDBData;
 namespace YiSha.Admin.WebApi.Controllers
 {
     /// <summary>
-    /// IoTDB 历史区间查询的分段拉取（游标续查）。
-    /// 服务端单查询硬上限 50000 行（超过报 code 708），单段带 limit 50000 查询；
-    /// 返回行数等于 limit 视为被截断，以本段最后一个时间戳 +1ms 为下一段起点继续查，
-    /// 直到返回行数小于 limit 为止，全部段合并后返回，保证大时间段数据不丢。
+    /// IoTDB 历史区间查询的分段拉取。
+    /// 服务端对单查询数据集行数有硬上限 50000 行（超过报 code 708，limit 无法规避），
+    /// 因此按时间段分段：初始段长 1 天，某段报 708 则段长减半重试，
+    /// 数据稀疏的段（&lt;10000 行）之后段长加倍以减少请求次数；
+    /// 各段合并后返回，保证大时间段数据不丢。
     /// </summary>
     internal static class IotDBSegmentedQuery
     {
-        // 服务端单查询硬上限 50000 行（超过报 code 708），分段 limit 取 50000
         private const int SegmentLimit = 50000;
 
+        private static readonly TimeSpan InitialSegment = TimeSpan.FromDays(1);
+        private static readonly TimeSpan MinSegment = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan MaxSegment = TimeSpan.FromDays(30);
+
         /// <summary>
-        /// 分段查询 [start, end) 区间（首段保持原有边界语义 time > start and time &lt; end）。
+        /// 分段查询 (start, end) 区间（首段保持原有边界语义 time > start，后续段 time >= 段起点，不重不漏）。
         /// 查询失败抛 HttpRequestException，由调用方按原有方式处理。
         /// </summary>
         /// <param name="client">已配置好请求头的 HttpClient</param>
         /// <param name="url">IoTDB REST 地址</param>
         /// <param name="paths">FROM 后的路径串（可逗号分隔多个）</param>
-        /// <param name="start">开始时间（不含）</param>
+        /// <param name="start">开始时间（首段不含）</param>
         /// <param name="end">结束时间（不含）</param>
         /// <param name="ct">取消令牌</param>
         public static async Task<IotDBinfoLow> QueryAsync(HttpClient client, string url, string paths, DateTime start, DateTime end, CancellationToken ct = default)
         {
             IotDBinfoLow merged = null;
-            long? continueFromMs = null;
+            DateTime segStart = start;
+            TimeSpan segLen = InitialSegment;
+            bool exclusiveStart = true;
 
-            while (true)
+            while (segStart < end)
             {
-                string json = BuildSql(paths, start, end, continueFromMs);
+                DateTime segEnd = segStart + segLen;
+                if (segEnd > end) segEnd = end;
+
+                string json = BuildSql(paths, segStart, segEnd, exclusiveStart);
+                string body;
                 using (var content = new StringContent(json, Encoding.UTF8, "application/json"))
                 {
                     HttpResponseMessage response = await client.PostAsync(url, content, ct);
                     response.EnsureSuccessStatusCode();
-                    string body = await response.Content.ReadAsStringAsync(ct);
-                    if (string.IsNullOrEmpty(body)) break;
-
-                    IotDBinfoLow seg = JsonConvert.DeserializeObject<IotDBinfoLow>(body);
-                    if (seg == null || seg.timestamps == null || seg.timestamps.Count == 0)
-                    {
-                        // 空段：首查为空时把空结果返回（保持调用方判空行为），续查为空说明已查完
-                        if (merged == null) merged = seg;
-                        break;
-                    }
-
-                    merged = Merge(merged, seg);
-                    if (seg.timestamps.Count < SegmentLimit) break;
-
-                    // 被截断：从本段最后一个时间戳的下一毫秒继续（毫秒精度，+1ms 不重不漏）
-                    continueFromMs = seg.timestamps[seg.timestamps.Count - 1] + 1;
+                    body = await response.Content.ReadAsStringAsync(ct);
                 }
+                if (string.IsNullOrEmpty(body)) break;
+
+                // IoTDB 错误体：708=数据集超单查询上限，段长减半重试；其他错误直接抛出
+                if (body.Contains("\"code\":708"))
+                {
+                    if (segLen <= MinSegment)
+                        throw new HttpRequestException("IoTDB 单秒数据量超过 50000 行，无法分段查询: " + body);
+                    segLen = TimeSpan.FromTicks(Math.Max(segLen.Ticks / 2, MinSegment.Ticks));
+                    continue;
+                }
+                if (body.Contains("\"code\":"))
+                    throw new HttpRequestException("IoTDB 查询失败: " + body);
+
+                IotDBinfoLow seg = JsonConvert.DeserializeObject<IotDBinfoLow>(body);
+                // 段成功后，后续段起点改为含边界（上一段 time < 段终点不含，正好衔接）
+                exclusiveStart = false;
+                merged = Merge(merged, seg);
+
+                int rows = seg?.timestamps?.Count ?? 0;
+                segStart = segEnd;
+
+                // 自适应段长：接近上限减半（防御），稀疏则加倍减少请求次数
+                if (rows >= SegmentLimit * 9 / 10)
+                    segLen = TimeSpan.FromTicks(Math.Max(segLen.Ticks / 2, MinSegment.Ticks));
+                else if (rows < 10000 && segLen < MaxSegment)
+                    segLen = TimeSpan.FromTicks(Math.Min(segLen.Ticks * 2, MaxSegment.Ticks));
             }
             return merged;
         }
 
-        private static string BuildSql(string paths, DateTime start, DateTime end, long? continueFromMs)
+        private static string BuildSql(string paths, DateTime segStart, DateTime segEnd, bool exclusiveStart)
         {
-            // 续查段起点用毫秒时间戳字面量（epoch ms），避免时区解析歧义
-            string lower = continueFromMs.HasValue
-                ? "time >= " + continueFromMs.Value
-                : "time > " + start.ToString("yyyy-MM-dd HH:mm:ss");
+            string lower = (exclusiveStart ? "time > " : "time >= ") + segStart.ToString("yyyy-MM-dd HH:mm:ss");
             return "{\"sql\":\"SELECT * FROM " + paths + " where " + lower
-                + " and time < " + end.ToString("yyyy-MM-dd HH:mm:ss")
+                + " and time < " + segEnd.ToString("yyyy-MM-dd HH:mm:ss")
                 + " limit " + SegmentLimit + "\" }";
         }
 
         private static IotDBinfoLow Merge(IotDBinfoLow acc, IotDBinfoLow seg)
         {
+            if (seg == null || seg.timestamps == null || seg.timestamps.Count == 0) return acc;
             if (acc == null) return seg;
             // 同一 SQL 各段列序一致，expressions 取首段，timestamps/values 逐段拼接
             if (acc.timestamps == null) acc.timestamps = new List<long>();

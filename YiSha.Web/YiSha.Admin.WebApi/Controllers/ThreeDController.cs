@@ -1505,7 +1505,7 @@ namespace YiSha.Admin.WebApi.Controllers
                 var url = GlobalContext.SystemConfig.IotDBURL;
                 try
                 {
-                    // 分段拉取：超过单段 limit(50000) 时自动续查合并，保证大时间段不丢数据
+                    // 按时间段自适应分段拉取，大时间段不丢数据
                     jsonData = await IotDBSegmentedQuery.QueryAsync(client, url, pointA, DateTime.Parse(StartTime), DateTime.Parse(EndTime));
                 }
                 catch (HttpRequestException e)
@@ -1625,8 +1625,7 @@ namespace YiSha.Admin.WebApi.Controllers
                         continue;
                     }
 
-                    // 3. 分段拉取（与 ShadowCloudData 相同的查询方式）：
-                    // 超过单段 limit(50000) 时自动续查合并，保证大时间段不丢数据；
+                    // 3. 按时间段自适应分段拉取（与 ShadowCloudData 相同的查询方式），大时间段不丢数据；
                     // 分多段时总耗时会超过单次的 30 秒，超时放宽到 5 分钟
                     using var cts = CancellationTokenSource.CreateLinkedTokenSource(
                         CancellationToken.None,
