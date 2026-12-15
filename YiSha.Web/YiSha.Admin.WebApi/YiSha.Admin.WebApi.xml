@@ -291,6 +291,11 @@
             配对结果的时间戳取 KNS 侧时间
             </summary>
         </member>
+        <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.PadValues(YiSha.Model.IotDBData.IotDBinfoLow)">
+            <summary>
+            把 values 补齐到与 expressions 列数一致（缺的列补空列表，表示该列无数据）
+            </summary>
+        </member>
         <member name="M:YiSha.Admin.WebApi.Controllers.ThreeDController.GetColumnTime(YiSha.Model.IotDBData.IotDBinfoLow,System.Int32)">
             <summary>
             取 last* 查询结果中第 index 列的时间戳（毫秒），格式化为本地时间字符串；取不到返回 null

@@ -216,14 +216,15 @@ namespace YiSha.Admin.WebApi.Controllers
             {
                 if (DataType == "1")
                 {
+                    // includeSingleSide：任一侧该时刻无数据时该侧置 null，测点保留显示
                     if (Model == "M")
                     {
-                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'M', true);
+                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'M', true, true);
                         return deviceMatchResults;
                     }
                     else
                     {
-                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'S', true);
+                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'S', true, true);
                         return deviceMatchResults;
                     }
 
@@ -232,12 +233,12 @@ namespace YiSha.Admin.WebApi.Controllers
                 {
                     if (Model == "M")
                     {
-                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'M');
+                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'M', false, true);
                         return deviceMatchResults;
                     }
                     else
                     {
-                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'S');
+                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'S', false, true);
                         return deviceMatchResults;
                     }
 
@@ -296,6 +297,10 @@ namespace YiSha.Admin.WebApi.Controllers
                 timestamps = new List<long>(),
                 values = new List<List<string>>()
             };
+            // 某侧无数据时 values 可能是 0 个列表而 expressions 仍有列名，
+            // 按 expressions 列数补齐空列表，否则合并后列数对不上、配对直接判空
+            PadValues(a);
+            PadValues(b);
             if (a.expressions != null) merged.expressions.AddRange(a.expressions);
             if (b.expressions != null) merged.expressions.AddRange(b.expressions);
             if (a.timestamps != null) merged.timestamps.AddRange(a.timestamps);
@@ -303,6 +308,16 @@ namespace YiSha.Admin.WebApi.Controllers
             if (a.values != null) merged.values.AddRange(a.values);
             if (b.values != null) merged.values.AddRange(b.values);
             return merged;
+        }
+
+        /// <summary>
+        /// 把 values 补齐到与 expressions 列数一致（缺的列补空列表，表示该列无数据）
+        /// </summary>
+        private static void PadValues(IotDBinfoLow d)
+        {
+            int cols = d.expressions?.Count ?? 0;
+            if (d.values == null) d.values = new List<List<string>>();
+            while (d.values.Count < cols) d.values.Add(new List<string>());
         }
 
         public static List<DeviceMatchResult> MatchFssAndReactor(IotDBinfoLow data, char Model, bool ishistory = false, bool includeSingleSide = false)
@@ -370,26 +385,49 @@ namespace YiSha.Admin.WebApi.Controllers
                             DateTime timestampDateTime = DateTimeOffset.FromUnixTimeMilliseconds(timestamps[t]).UtcDateTime;
                             // 两侧数据共用该行的时间戳（历史查询按同一时间点对齐）
                             string rowTime = DateTimeOffset.FromUnixTimeMilliseconds(timestamps[t]).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
-                            try
-                            {
-                                result.Add(new DeviceMatchResult
-                                {
-                                    Timestamp = timestampDateTime,        // 现在为 DateTime 类型
-                                    DeviceCode = code,
-                                    FSS_Path = fssDic[code].path,
-                                    FSS_Value = fssDic[code].value.ToString("F3"),
-                                    FSS_Time = rowTime,
-                                    Reactor_Path = reactorInfo.path,
-                                    Reactor_Value = reactorInfo.value.ToString("F3"),
-                                    Reactor_Time = rowTime
-                                });
-                            }
-                            catch (Exception ex)
-                            {
 
-                                var aa = "aa";
-                            }
+                            bool hasFss = fssDic.TryGetValue(code, out var fssInfo);
+                            if (!hasFss && !includeSingleSide) continue;   // 缺 FSS 侧：默认整条丢弃（原行为）
 
+                            result.Add(new DeviceMatchResult
+                            {
+                                Timestamp = timestampDateTime,        // 现在为 DateTime 类型
+                                DeviceCode = code,
+                                FSS_Path = hasFss ? fssInfo.path : null,
+                                FSS_Value = hasFss ? fssInfo.value.ToString("F3") : null,
+                                FSS_Time = hasFss ? rowTime : null,
+                                Reactor_Path = reactorInfo.path,
+                                Reactor_Value = reactorInfo.value.ToString("F3"),
+                                Reactor_Time = rowTime
+                            });
+                        }
+                    }
+
+                    // 只有 FSS 单边数据：KNS 侧置 null
+                    if (includeSingleSide)
+                    {
+                        foreach (var code in fssDic.Keys)
+                        {
+                            if (reactorDic.ContainsKey(code)) continue;
+                            if (!char.IsWhiteSpace(Model))
+                            {
+                                if (code.Length < 2 || char.ToUpper(code[^2]) != Model)
+                                    continue;
+                            }
+                            DateTime timestampDateTime = DateTimeOffset.FromUnixTimeMilliseconds(timestamps[t]).UtcDateTime;
+                            string rowTime = DateTimeOffset.FromUnixTimeMilliseconds(timestamps[t]).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                            var fssInfo = fssDic[code];
+                            result.Add(new DeviceMatchResult
+                            {
+                                Timestamp = timestampDateTime,
+                                DeviceCode = code,
+                                FSS_Path = fssInfo.path,
+                                FSS_Value = fssInfo.value.ToString("F3"),
+                                FSS_Time = rowTime,
+                                Reactor_Path = null,
+                                Reactor_Value = null,
+                                Reactor_Time = null
+                            });
                         }
                     }
                 }
@@ -1000,9 +1038,10 @@ namespace YiSha.Admin.WebApi.Controllers
                     return new List<DeviceMatchResult>();
 
                 // 7. 匹配逻辑（无 Model 参数，默认使用空格字符？根据原代码传入 ' '）
+                // includeSingleSide：任一侧该时刻无数据时该侧置 null，测点保留显示
                 var matches = DataType == "0"
-                    ? MatchFssAndReactor(jsonData, ' ')
-                    : MatchFssAndReactor(jsonData, ' ', true);
+                    ? MatchFssAndReactor(jsonData, ' ', false, true)
+                    : MatchFssAndReactor(jsonData, ' ', true, true);
 
                 // 8. KNS 值为负数时置为 0 再参与后续对比
                 if (matches != null)
