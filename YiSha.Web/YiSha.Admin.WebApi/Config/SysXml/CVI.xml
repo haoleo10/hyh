@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<System name="CVI" tzl="">
+	<Type name="探头表">
+		<DeviceType name="箱体">
+			<Device name="CEX101CS">
+				<Probe name="CVI001MP" />
+				<Probe name="CVI002MP" />
+				<Probe name="CVI003MP" />
+				<Probe name="CVI004MP" />
+				<Probe name="CVI005MP" />
+				<Probe name="CVI006MP" />
+				<Probe name="CVI007MP" />
+				<Probe name="CVI008MP" />
+			</Device>
+			<Device name="CEX102CS" />
+			<Device name="CEX103CS" />
+		</DeviceType>
+		<DeviceType name="泵">
+			<Device name="CVI101PO">
+				<Probe name="CVI101MI" />
+				<Probe name="CVI101MT" />
+				<Probe name="CVI101SP" />
+				<Probe name="CVI112SP" />
+				<Probe name="CVI011MT" />
+				<Probe name="CVI012MT" />
+				<Probe name="CVI013MT" />
+				<Probe name="CVI014MT" />
+				<Probe name="CVI015MT" />
+				<Probe name="CVI016MT" />
+				<Probe name="CVI017MT" />
+				<Probe name="CVI018MT" />
+			</Device>
+			<Device name="CVI102PO">
+				<Probe name="CVI102MI" />
+			</Device>
+			<Device name="CVI201PO">
+				<Probe name="CVI201MI" />
+				<Probe name="CVI201MT" />
+				<Probe name="CVI201SP" />
+				<Probe name="CVI212SP" />
+				<Probe name="CVI021MT" />
+				<Probe name="CVI022MT" />
+				<Probe name="CVI023MT" />
+				<Probe name="CVI024MT" />
+				<Probe name="CVI025MT" />
+				<Probe name="CVI026MT" />
+				<Probe name="CVI027MT" />
+				<Probe name="CVI028MT" />
+			</Device>
+			<Device name="CVI202PO">
+				<Probe name="CVI202MI" />
+			</Device>
+			<Device name="CVI301PO">
+				<Probe name="CVI301MI" />
+				<Probe name="CVI301MT" />
+				<Probe name="CVI301SP" />
+				<Probe name="CVI312SP" />
+				<Probe name="CVI031MT" />
+				<Probe name="CVI032MT" />
+				<Probe name="CVI033MT" />
+				<Probe name="CVI034MT" />
+				<Probe name="CVI035MT" />
+				<Probe name="CVI036MT" />
+				<Probe name="CVI037MT" />
+				<Probe name="CVI038MT" />
+			</Device>
+			<Device name="CVI302PO">
+				<Probe name="CVI302MI" />
+			</Device>
+		</DeviceType>
+	</Type>
+
+	<Type name="特征量表">
+		<DeviceType name="箱体">
+			<Device name="CEX101CS" tzl=""></Device>
+			<Device name="CEX102CS" tzl="" />
+			<Device name="CEX103CS" tzl="" />
+		</DeviceType>
+		<DeviceType name="泵">
+			<Device name="CVI101PO" tzl="CVI101PO"></Device>
+			<Device name="CVI102PO" tzl="CVI102PO"></Device>
+			<Device name="CVI201PO" tzl="CVI201PO"></Device>
+			<Device name="CVI202PO" tzl="CVI202PO"></Device>
+			<Device name="CVI301PO" tzl="CVI301PO"></Device>
+			<Device name="CVI302PO" tzl="CVI302PO"></Device>
+		</DeviceType>
+		<DeviceType name="阀门">
+			<Device name="CVI001VA" tzl="CVI001VA" import="" />
+			<Device name="CVI002VA" tzl="CVI002VA" import="" />
+			<Device name="CVI003VA" tzl="CVI003VA" import="" />
+			<Device name="CVI004VA" tzl="CVI004VA" import="" />
+			<Device name="CVI005VA" tzl="CVI005VA" import="" />
+			<Device name="CVI101VA" tzl="CVI101VA" import="" />
+			<Device name="CVI201VA" tzl="CVI201VA" import="" />
+			<Device name="CVI301VA" tzl="CVI301VA" import="" />
+			<Device name="CVI100VD" tzl="CVI100VD" import="" />
+			<Device name="CVI103VD" tzl="CVI103VD" import="" />
+			<Device name="CVI200VD" tzl="CVI200VD" import="" />
+			<Device name="CVI203VD" tzl="CVI203VD" import="" />
+			<Device name="CVI300VD" tzl="CVI300VD" import="" />
+			<Device name="CVI303VD" tzl="CVI303VD" import="" />
+		</DeviceType>
+	</Type>
+
+	<Type name="第二层右侧_状态对比数据数据_不要改动">
+		<Device name="CVI101PORP" />
+		<Device name="CVI101POTP" />
+		<Device name="CVI102PORP" />
+		<Device name="CVI102POTP" />
+		<Device name="CVI201PORP" />
+		<Device name="CVI201POTP" />
+		<Device name="CVI202PORP" />
+		<Device name="CVI202POTP" />
+		<Device name="CVI301PORP" />
+		<Device name="CVI301POTP" />
+		<Device name="CVI302PORP" />
+		<Device name="CVI302POTP" />
+		<Device name="CVI001VACP" />
+		<Device name="CVI001VAOP" />
+		<Device name="CVI002VACP" />
+		<Device name="CVI002VAOP" />
+		<Device name="CVI003VACP" />
+		<Device name="CVI003VAOP" />
+		<Device name="CVI004VACP" />
+		<Device name="CVI004VAOP" />
+		<Device name="CVI005VACP" />
+		<Device name="CVI005VAOP" />
+		<Device name="CVI101VAOP" />
+		<Device name="CVI101VACP" />
+		<Device name="CVI201VAOP" />
+		<Device name="CVI201VACP" />
+		<Device name="CVI301VAOP" />
+		<Device name="CVI301VACP" />
+		<Device name="CVI100VDOP" />
+		<Device name="CVI100VDCP" />
+		<Device name="CVI103VDOP" />
+		<Device name="CVI103VDCP" />
+		<Device name="CVI200VDOP" />
+		<Device name="CVI200VDCP" />
+		<Device name="CVI203VDOP" />
+		<Device name="CVI203VDCP" />
+		<Device name="CVI300VDOP" />
+		<Device name="CVI300VDCP" />
+		<Device name="CVI303VDOP" />
+		<Device name="CVI303VDCP" />
+	</Type>
+
+</System>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<System name="CET" tzl="">
+	<Type name="探头表">
+		<DeviceType name="箱体">
+			<Device name="CET101BA">
+				<Probe name="CET006MT" />
+				<Probe name="CET007MP" />
+				<Probe name="CET008MP" />
+			</Device>
+		</DeviceType>
+		<DeviceType name="换热器">
+			<Device name="CET001RF">
+				<Probe name="CET402MT" />
+				<Probe name="CET501MT" />
+				<Probe name="CET403MP" />
+				<Probe name="CET502SN" />
+			</Device>
+		</DeviceType>
+	</Type>
+
+	<Type name="特征量表">
+		<DeviceType name="箱体">
+			<Device name="CET101BA" tzl="CET101BA"></Device>
+		</DeviceType>
+		<DeviceType name="换热器">
+			<Device name="CET001RF" tzl="CET001RF"></Device>
+		</DeviceType>
+		<DeviceType name="阀门">
+			<Device name="CET001VV" tzl="CET001VV" import="" />
+			<Device name="CET002VV" tzl="CET002VV" import="" />
+			<Device name="CET003VV" tzl="CET003VV" import="" />
+			<Device name="CET004VV" tzl="CET004VV" import="" />
+		</DeviceType>
+	</Type>
+
+		<Type name="第二层右侧_状态对比数据数据_不要改动">
+		<Device name="CET001VVOP" />
+		<Device name="CET001VVCP" />
+		<Device name="CET002VVP" />
+		<Device name="CET003VVOP" />
+		<Device name="CET003VVCP" />
+		<Device name="CET004VVP" />
+		</Type>
+</System>

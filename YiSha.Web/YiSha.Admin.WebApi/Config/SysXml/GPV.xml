@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<System name="GPV" tzl="">
+	<Type name="探头表">
+		<DeviceType name="箱体">
+			<Device name="GPV301BA">
+				<Probe name="GPV301MN" />
+				<Probe name="GPV203MP" />
+			</Device>
+		</DeviceType>
+	</Type>
+
+	<Type name="特征量表">
+		<DeviceType name="箱体">
+			<Device name="GPV301BA" tzl="GPV301BA"></Device>
+		</DeviceType>
+		<DeviceType name="阀门">
+			<Device name="GPV101VL" tzl="GPV101VL" import="" />
+			<Device name="GPV111VL" tzl="GPV111VL" import="" />
+			<Device name="GPV121VL" tzl="GPV121VL" import="" />
+			<Device name="GPV131VL" tzl="GPV131VL" import="" />
+			<Device name="GPV221VL" tzl="GPV221VL" import="" />
+		</DeviceType>
+	</Type>
+
+	<Type name="第二层右侧_状态对比数据数据_不要改动">
+			<Device name="GPV101VLOP"/>
+			<Device name="GPV101VLCP"/>
+			<Device name="GPV111VLOP"/>
+			<Device name="GPV111VLCP"/>
+			<Device name="GPV121VLOP"/>
+			<Device name="GPV121VCPL"/>
+			<Device name="GPV131VLOP"/>
+			<Device name="GPV131VLCP"/>
+			<Device name="GPV221VLOP"/>
+			<Device name="GPV221VLCP"/>       
+	  </Type>
+
+</System>

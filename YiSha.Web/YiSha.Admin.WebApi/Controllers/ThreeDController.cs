@@ -214,38 +214,24 @@ namespace YiSha.Admin.WebApi.Controllers
 
             if (jsonData != null)
             {
-                if (DataType == "1")
+                // includeSingleSide：任一侧该时刻无数据时该侧置 null，测点保留显示
+                // M/S 过滤已废弃：测点范围以 Config/SysXml/{SYS}.xml 的"探头表"清单为准，显示顺序与 XML 一致
+                List<DeviceMatchResult> deviceMatchResults = DataType == "1"
+                    ? MatchFssAndReactor(jsonData, ' ', true, true)
+                    : MatchFssAndReactor(jsonData, ' ', false, true);
+
+                // 过滤并按 XML 顺序排序：OrderOf 返回测点在清单中的顺序号，-1 表示不在清单内
+                var probeOrder = SysXmlPointList.TryGetOrderMap(SystemName, SysXmlPointList.Kind.Probe, _logger);
+                if (probeOrder != null && deviceMatchResults != null)
                 {
-                    // includeSingleSide：任一侧该时刻无数据时该侧置 null，测点保留显示
-                    if (Model == "M")
-                    {
-                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'M', true, true);
-                        return deviceMatchResults;
-                    }
-                    else
-                    {
-                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'S', true, true);
-                        return deviceMatchResults;
-                    }
-
+                    deviceMatchResults = deviceMatchResults
+                        .Select(r => new { Result = r, Order = SysXmlPointList.OrderOf(probeOrder, r.DeviceCode) })
+                        .Where(x => x.Order >= 0)
+                        .OrderBy(x => x.Order)
+                        .Select(x => x.Result)
+                        .ToList();
                 }
-                else
-                {
-                    if (Model == "M")
-                    {
-                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'M', false, true);
-                        return deviceMatchResults;
-                    }
-                    else
-                    {
-                        List<DeviceMatchResult> deviceMatchResults = MatchFssAndReactor(jsonData, 'S', false, true);
-                        return deviceMatchResults;
-                    }
-
-                }
-
-
-
+                return deviceMatchResults;
             }
             return null;
         }
@@ -1042,6 +1028,19 @@ namespace YiSha.Admin.WebApi.Controllers
                 var matches = DataType == "0"
                     ? MatchFssAndReactor(jsonData, ' ', false, true)
                     : MatchFssAndReactor(jsonData, ' ', true, true);
+
+                // 7.1 测点范围以 Config/SysXml/{SYS}.xml 的"第二层右侧_状态对比数据数据_不要改动"清单为准，
+                // 显示顺序与 XML 顺序一致；缺 XML 文件时返回 null，保持不过滤的现状
+                var rightOrder = SysXmlPointList.TryGetOrderMap(PointName, SysXmlPointList.Kind.RightCompare, _logger);
+                if (rightOrder != null && matches != null)
+                {
+                    matches = matches
+                        .Select(m => new { Result = m, Order = SysXmlPointList.OrderOf(rightOrder, m.DeviceCode) })
+                        .Where(x => x.Order >= 0)
+                        .OrderBy(x => x.Order)
+                        .Select(x => x.Result)
+                        .ToList();
+                }
 
                 // 8. KNS 值为负数时置为 0 再参与后续对比
                 if (matches != null)

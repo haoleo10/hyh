@@ -1,4 +1,4 @@
-﻿namespace YiSha.Util.Model
+namespace YiSha.Util.Model
 {
     public class SystemConfig
     {
@@ -98,6 +98,11 @@
 
         public string Authorization {get;set;}
         public string AuthorizationValue { get; set; }
+        /// <summary>
+        /// 二层左右侧测点清单 XML 所在目录（目录下放 {SYS}.xml，如 ADG.xml）；
+        /// 为空时默认读 WebApi 运行目录下 Config\SysXml
+        /// </summary>
+        public string SysXmlDir { get; set; }
         /// <summary>
         /// 服务器本地IP
         /// </summary>

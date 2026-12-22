@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="utf-8"?>
+<System name="APA" tzl="">
+	<Type name="探头表">
+		<DeviceType name="泵">
+			<Device name="APA101PO">
+				<Probe name="APA101MP" />
+				<Probe name="APA101MD" />
+				<Probe name="APA101SN" />
+				<Probe name="APA102SN" />
+				<Probe name="APA131SP" />
+				<Probe name="APA132SP" />
+				<Probe name="APA133SP" />
+				<Probe name="APA134SP" />
+				<Probe name="APA101MT" />
+				<Probe name="APA102MT" />
+				<Probe name="APA103MT" />
+				<Probe name="APA104MT" />
+				<Probe name="APA105MT" />
+				<Probe name="APA106MT" />
+				<Probe name="APA107MT" />
+				<Probe name="APA108MT" />
+				<Probe name="APA109MT" />
+				<Probe name="APA110MT" />
+				<Probe name="APA111MT" />
+				<Probe name="APA112MT" />
+				<Probe name="APA114MT" />
+				<Probe name="APA115MT" />
+				<Probe name="APA117MT" />
+				<Probe name="APA118MT" />
+				<Probe name="APA119MT" />
+				<Probe name="APA126MT" />
+				<Probe name="APA127MT" />
+				<Probe name="APA128MT" />
+				<Probe name="APA140MT" />
+				<Probe name="APA129MT" />
+				<Probe name="APA130MT" />
+				<Probe name="APA131MT" />
+				<Probe name="APA132MT" />
+				<Probe name="APA141MT" />
+				<Probe name="APA133MT" />
+				<Probe name="APA151MT" />
+				<Probe name="APA152MT" />
+				<Probe name="APA154MT" />
+				<Probe name="APA155MT" />
+				<Probe name="APA157MT" />
+				<Probe name="APA158MT" />
+				<Probe name="APA160MT" />
+				<Probe name="APA161MT" />
+				<Probe name="APA163MT" />
+				<Probe name="APA164MT" />
+				<Probe name="APA167MT" />
+				<Probe name="APA168MT" />
+				<Probe name="APA171MT" />
+				<Probe name="APA172MT" />
+				<Probe name="APA174MT" />
+				<Probe name="APA175MT" />
+				<Probe name="APA177MT" />
+				<Probe name="APA178MT" />
+				<Probe name="APA180MT" />
+				<Probe name="APA181MT" />
+				<Probe name="APA183MT" />
+				<Probe name="APA184MT" />
+				<Probe name="APA187MT" />
+				<Probe name="APA188MT" />
+				<Probe name="APA125MM" />
+				<Probe name="APA135MM" />
+				<Probe name="APA101MV" />
+				<Probe name="APA102MV" />
+				<Probe name="APA103MV" />
+				<Probe name="APA104MV" />
+				<Probe name="APA105MV" />
+				<Probe name="APA106MV" />
+				<Probe name="APA107MV" />
+				<Probe name="APA108MV" />
+				<Probe name="APA121MV" />
+				<Probe name="APA122MV" />
+				<Probe name="APA123MV" />
+				<Probe name="APA124MV" />
+				<Probe name="APA131MV" />
+				<Probe name="APA132MV" />
+				<Probe name="APA133MV" />
+				<Probe name="APA134MV" />
+			</Device>
+			<Device name="APA102PO">
+				<Probe name="APA102MP" />
+				<Probe name="APA102MD" />
+				<Probe name="APA101EY" />
+				<Probe name="APA102MI" />
+			</Device>
+			<Device name="APA201PO">
+				<Probe name="APA201MP" />
+				<Probe name="APA201MD" />
+				<Probe name="APA201SN" />
+				<Probe name="APA202SN" />
+				<Probe name="APA231SP" />
+				<Probe name="APA232SP" />
+				<Probe name="APA233SP" />
+				<Probe name="APA234SP" />
+				<Probe name="APA201MT" />
+				<Probe name="APA202MT" />
+				<Probe name="APA203MT" />
+				<Probe name="APA204MT" />
+				<Probe name="APA205MT" />
+				<Probe name="APA206MT" />
+				<Probe name="APA207MT" />
+				<Probe name="APA208MT" />
+				<Probe name="APA209MT" />
+				<Probe name="APA210MT" />
+				<Probe name="APA211MT" />
+				<Probe name="APA212MT" />
+				<Probe name="APA214MT" />
+				<Probe name="APA215MT" />
+				<Probe name="APA217MT" />
+				<Probe name="APA218MT" />
+				<Probe name="APA219MT" />
+				<Probe name="APA226MT" />
+				<Probe name="APA227MT" />
+				<Probe name="APA228MT" />
+				<Probe name="APA240MT" />
+				<Probe name="APA229MT" />
+				<Probe name="APA230MT" />
+				<Probe name="APA231MT" />
+				<Probe name="APA232MT" />
+				<Probe name="APA241MT" />
+				<Probe name="APA233MT" />
+				<Probe name="APA251MT" />
+				<Probe name="APA252MT" />
+				<Probe name="APA254MT" />
+				<Probe name="APA255MT" />
+				<Probe name="APA257MT" />
+				<Probe name="APA258MT" />
+				<Probe name="APA260MT" />
+				<Probe name="APA261MT" />
+				<Probe name="APA263MT" />
+				<Probe name="APA264MT" />
+				<Probe name="APA267MT" />
+				<Probe name="APA268MT" />
+				<Probe name="APA271MT" />
+				<Probe name="APA272MT" />
+				<Probe name="APA274MT" />
+				<Probe name="APA275MT" />
+				<Probe name="APA277MT" />
+				<Probe name="APA278MT" />
+				<Probe name="APA280MT" />
+				<Probe name="APA281MT" />
+				<Probe name="APA283MT" />
+				<Probe name="APA284MT" />
+				<Probe name="APA287MT" />
+				<Probe name="APA288MT" />
+				<Probe name="APA225MM" />
+				<Probe name="APA235MM" />
+				<Probe name="APA201MV" />
+				<Probe name="APA202MV" />
+				<Probe name="APA203MV" />
+				<Probe name="APA204MV" />
+				<Probe name="APA205MV" />
+				<Probe name="APA206MV" />
+				<Probe name="APA207MV" />
+				<Probe name="APA208MV" />
+				<Probe name="APA221MV" />
+				<Probe name="APA222MV" />
+				<Probe name="APA223MV" />
+				<Probe name="APA224MV" />
+				<Probe name="APA231MV" />
+				<Probe name="APA232MV" />
+				<Probe name="APA233MV" />
+				<Probe name="APA234MV" />
+			</Device>
+			<Device name="APA202PO">
+				<Probe name="APA202MP" />
+				<Probe name="APA202MD" />
+				<Probe name="APA201EY" />
+				<Probe name="APA202MI" />
+			</Device>
+			<Device name="APA301PO">
+				<Probe name="APA301MP" />
+				<Probe name="APA301MD" />
+				<Probe name="APA301SN" />
+				<Probe name="APA302SN" />
+				<Probe name="APA331SP" />
+				<Probe name="APA332SP" />
+				<Probe name="APA333SP" />
+				<Probe name="APA334SP" />
+				<Probe name="APA301MT" />
+				<Probe name="APA302MT" />
+				<Probe name="APA303MT" />
+				<Probe name="APA304MT" />
+				<Probe name="APA305MT" />
+				<Probe name="APA306MT" />
+				<Probe name="APA307MT" />
+				<Probe name="APA308MT" />
+				<Probe name="APA309MT" />
+				<Probe name="APA310MT" />
+				<Probe name="APA311MT" />
+				<Probe name="APA312MT" />
+				<Probe name="APA314MT" />
+				<Probe name="APA315MT" />
+				<Probe name="APA317MT" />
+				<Probe name="APA318MT" />
+				<Probe name="APA319MT" />
+				<Probe name="APA326MT" />
+				<Probe name="APA327MT" />
+				<Probe name="APA328MT" />
+				<Probe name="APA340MT" />
+				<Probe name="APA329MT" />
+				<Probe name="APA330MT" />
+				<Probe name="APA331MT" />
+				<Probe name="APA332MT" />
+				<Probe name="APA341MT" />
+				<Probe name="APA333MT" />
+				<Probe name="APA351MT" />
+				<Probe name="APA352MT" />
+				<Probe name="APA354MT" />
+				<Probe name="APA355MT" />
+				<Probe name="APA357MT" />
+				<Probe name="APA358MT" />
+				<Probe name="APA360MT" />
+				<Probe name="APA361MT" />
+				<Probe name="APA363MT" />
+				<Probe name="APA364MT" />
+				<Probe name="APA367MT" />
+				<Probe name="APA368MT" />
+				<Probe name="APA371MT" />
+				<Probe name="APA372MT" />
+				<Probe name="APA374MT" />
+				<Probe name="APA375MT" />
+				<Probe name="APA377MT" />
+				<Probe name="APA378MT" />
+				<Probe name="APA380MT" />
+				<Probe name="APA381MT" />
+				<Probe name="APA383MT" />
+				<Probe name="APA384MT" />
+				<Probe name="APA387MT" />
+				<Probe name="APA388MT" />
+				<Probe name="APA325MM" />
+				<Probe name="APA335MM" />
+				<Probe name="APA301MV" />
+				<Probe name="APA302MV" />
+				<Probe name="APA303MV" />
+				<Probe name="APA304MV" />
+				<Probe name="APA305MV" />
+				<Probe name="APA306MV" />
+				<Probe name="APA307MV" />
+				<Probe name="APA308MV" />
+				<Probe name="APA321MV" />
+				<Probe name="APA322MV" />
+				<Probe name="APA323MV" />
+				<Probe name="APA324MV" />
+				<Probe name="APA331MV" />
+				<Probe name="APA332MV" />
+				<Probe name="APA333MV" />
+				<Probe name="APA334MV" />
+			</Device>
+			<Device name="APA302PO">
+				<Probe name="APA302MP" />
+				<Probe name="APA302MD" />
+				<Probe name="APA301EY" />
+				<Probe name="APA302MI" />
+			</Device>
+		</DeviceType>
+		<DeviceType name="过滤器">
+			<Device name="APA101FI">
+				<Probe name="APA103MP" />
+			</Device>
+			<Device name="APA102FI">
+				<Probe name="APA104MP" />
+			</Device>
+			<Device name="APA201FI">
+				<Probe name="APA203MP" />
+			</Device>
+			<Device name="APA202FI">
+				<Probe name="APA204MP" />
+			</Device>
+			<Device name="APA301FI">
+				<Probe name="APA303MP" />
+			</Device>
+			<Device name="APA302FI">
+				<Probe name="APA304MP" />
+			</Device>
+		</DeviceType>
+	</Type>
+
+	<Type name="特征量表">
+		<DeviceType name="泵">
+			<Device name="APA101PO" tzl="APA101PO"></Device>
+			<Device name="APA102PO" tzl="APA102PO"></Device>
+			<Device name="APA201PO" tzl="APA201PO"></Device>
+			<Device name="APA202PO" tzl="APA202PO"></Device>
+			<Device name="APA301PO" tzl="APA301PO"></Device>
+			<Device name="APA302PO" tzl="APA302PO"></Device>
+		</DeviceType>
+		<DeviceType name="过滤器">
+			<Device name="APA101FI" tzl="APA101FI" />
+			<Device name="APA102FI" tzl="APA102FI" />
+			<Device name="APA201FI" tzl="APA201FI" />
+			<Device name="APA202FI" tzl="APA202FI" />
+			<Device name="APA301FI" tzl="APA301FI" />
+			<Device name="APA302FI" tzl="APA302FI" />
+		</DeviceType>
+		<DeviceType name="阀门">
+			<Device name="APA100VL" tzl="APA100VL" import="" />
+			<Device name="APA115VL" tzl="APA115VL" import="" />
+			<Device name="APA120VL" tzl="APA120VL" import="" />
+			<Device name="APA113VL" tzl="APA113VL" import="" />
+			<Device name="APA133VL" tzl="APA133VL" import="" />
+			<Device name="APA200VL" tzl="APA200VL" import="" />
+			<Device name="APA215VL" tzl="APA215VL" import="" />
+			<Device name="APA220VL" tzl="APA220VL" import="" />
+			<Device name="APA213VL" tzl="APA213VL" import="" />
+			<Device name="APA233VL" tzl="APA233VL" import="" />
+			<Device name="APA300VL" tzl="APA300VL" import="" />
+			<Device name="APA315VL" tzl="APA315VL" import="" />
+			<Device name="APA320VL" tzl="APA320VL" import="" />
+			<Device name="APA313VL" tzl="APA313VL" import="" />
+			<Device name="APA333VL" tzl="APA333VL" import="" />
+		</DeviceType>
+	</Type>
+
+	<Type name="第二层右侧_状态对比数据数据_不要改动">
+			<Device name="APA101PORP"/>
+			<Device name="APA101POTP"/>
+			<Device name="APA102PORP"/>
+			<Device name="APA102POTP"/>
+			<Device name="APA201PORP"/>
+			<Device name="APA201POTP"/>
+			<Device name="APA202PORP"/>
+			<Device name="APA202POTP"/>
+			<Device name="APA301PORP"/>
+			<Device name="APA301POTP"/>
+			<Device name="APA302PORP"/>
+			<Device name="APA302POTP"/>
+			<Device name="APA100VLOP"/>
+			<Device name="APA100VLCP"/>
+			<Device name="APA115VLOP"/>
+			<Device name="APA115VLCP"/>
+			<Device name="APA120VLOP"/>
+			<Device name="APA120VLCP"/>
+			<Device name="APA113VLOP"/>
+			<Device name="APA113VLCP"/>
+			<Device name="APA133VLOP"/>
+			<Device name="APA133VLCP"/>
+			<Device name="APA200VLOP"/>
+			<Device name="APA200VLCP"/>
+			<Device name="APA215VLOP"/>
+			<Device name="APA215VLCP"/>
+			<Device name="APA220VLOP"/>
+			<Device name="APA220VLCP"/>
+			<Device name="APA213VLOP"/>
+			<Device name="APA213VLCP"/>
+			<Device name="APA233VLOP"/>
+			<Device name="APA233VLCP"/>
+			<Device name="APA300VLOP"/>
+			<Device name="APA300VLCP"/>
+			<Device name="APA315VLOP"/>
+			<Device name="APA315VLCP"/>
+			<Device name="APA320VLOP"/>
+			<Device name="APA320VLCP"/>
+			<Device name="APA313VLOP"/>
+			<Device name="APA313VLCP"/>
+			<Device name="APA333VLOP"/>
+			<Device name="APA333VLCP"/>
+	</Type>
+</System>

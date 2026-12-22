@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<System name="GCT" tzl="">
+	<Type name="探头表">
+		<DeviceType name="箱体">
+			<Device name="CEX101CS">
+				<Probe name="GCT103MP" />
+				<Probe name="GCT105MP" />
+				<Probe name="GCT107MP" />
+				<Probe name="GCT104MP" />
+				<Probe name="GCT106MP" />
+				<Probe name="GCT108MP" />
+			</Device>
+			<Device name="CEX101CS" />
+			<Device name="CEX103CS" />
+		</DeviceType>
+	</Type>
+
+	<Type name="特征量表">
+		<DeviceType name="阀门">
+			<Device name="GCT128VV" tzl="GCT128VV" import="" />
+			<Device name="GCT129VV" tzl="GCT129VV" import="" />
+			<Device name="GCT130VV" tzl="GCT130VV" import="" />
+			<Device name="GCT113VV" tzl="GCT113VV" import="" />
+			<Device name="GCT114VV" tzl="GCT114VV" import="" />
+			<Device name="GCT115VV" tzl="GCT115VV" import="" />
+			<Device name="GCT116VV" tzl="GCT116VV" import="" />
+			<Device name="GCT117VV" tzl="GCT117VV" import="" />
+			<Device name="GCT118VV" tzl="GCT118VV" import="" />
+			<Device name="GCT119VV" tzl="GCT119VV" import="" />
+			<Device name="GCT120VV" tzl="GCT120VV" import="" />
+			<Device name="GCT121VV" tzl="GCT121VV" import="" />
+			<Device name="GCT122VV" tzl="GCT122VV" import="" />
+			<Device name="GCT123VV" tzl="GCT123VV" import="" />
+			<Device name="GCT124VV" tzl="GCT124VV" import="" />
+			<Device name="GCT131VV" tzl="GCT131VV" import="" />
+			<Device name="GCT132VV" tzl="GCT132VV" import="" />
+			<Device name="GCT133VV" tzl="GCT133VV" import="" />
+			<Device name="GCT125VL" tzl="GCT125VL" import="" />
+			<Device name="GCT127VL" tzl="GCT127VL" import="" />
+			<Device name="GCT132VL" tzl="GCT132VL" import="" />
+			<Device name="GCT189VL" tzl="GCT189VL" import="" />
+			<Device name="GCT196VL" tzl="GCT196VL" import="" />
+			<Device name="GCT203VL" tzl="GCT203VL" import="" />
+			<Device name="GCT182VL" tzl="GCT182VL" import="" />
+			<Device name="GCT139VL" tzl="GCT139VL" import="" />
+			<Device name="GCT153VL" tzl="GCT153VL" import="" />
+			<Device name="GCT167VL" tzl="GCT167VL" import="" />
+			<Device name="GCT217VL" tzl="GCT217VL" import="" />
+			<Device name="GCT210VL" tzl="GCT210VL" import="" />
+			<Device name="GCT160VL" tzl="GCT160VL" import="" />
+			<Device name="GCT146VL" tzl="GCT146VL" import="" />
+		</DeviceType>
+	</Type>
+
+	
+	<Type name="第二层右侧_状态对比数据数据_不要改动">
+		<Device name="GCT128VVCP"  />
+		<Device name="GCT128VVOP"  />
+		<Device name="GCT129VVCP" />
+		<Device name="GCT129VVOP" />
+		<Device name="GCT130VVCP" />
+		<Device name="GCT130VVOP" />
+		<Device name="GCT113VVCP" />
+		<Device name="GCT113VVOP" />
+		<Device name="GCT114VVCP" />
+		<Device name="GCT114VVOP" />
+		<Device name="GCT115VVCP" />
+		<Device name="GCT115VVOP" />
+		<Device name="GCT116VVCP" />
+		<Device name="GCT116VVOP" />
+		<Device name="GCT117VVCP" />
+		<Device name="GCT117VVOP" />
+		<Device name="GCT118VVCP" />
+		<Device name="GCT118VVOP" />
+		<Device name="GCT119VVCP" />
+		<Device name="GCT119VVOP" />
+		<Device name="GCT120VVCP" />
+		<Device name="GCT120VVOP" />
+		<Device name="GCT121VVCP" />
+		<Device name="GCT121VVOP" />
+		<Device name="GCT122VVCP" />
+		<Device name="GCT122VVOP" />
+		<Device name="GCT123VVCP" />
+		<Device name="GCT123VVOP" />
+		<Device name="GCT124VVCP" />
+		<Device name="GCT124VVOP" />
+		<Device name="GCT131VVCP" />
+		<Device name="GCT131VVOP" />
+		<Device name="GCT132VVCP" />
+		<Device name="GCT132VVOP" />
+		<Device name="GCT133VVCP" />
+		<Device name="GCT133VVOP" />
+		<Device name="GCT125VLCP" />
+		<Device name="GCT125VLOP" />
+		<Device name="GCT127VLCP" />
+		<Device name="GCT127VLOP" />
+		<Device name="GCT132VLCP" />
+		<Device name="GCT132VLOP" />
+		<Device name="GCT189VLCP" />
+		<Device name="GCT189VLOP" />
+		<Device name="GCT196VLCP" />
+		<Device name="GCT196VLOP" />
+		<Device name="GCT203VLCP" />
+		<Device name="GCT203VLOP" />
+		<Device name="GCT182VLCP" />
+		<Device name="GCT182VLOP" />
+		<Device name="GCT139VLCP" />
+		<Device name="GCT139VLOP" />
+		<Device name="GCT153VLCP" />
+		<Device name="GCT153VLOP" />
+		<Device name="GCT167VLCP" />
+		<Device name="GCT167VLOP" />
+		<Device name="GCT217VLCP" />
+		<Device name="GCT217VLOP" />
+		<Device name="GCT210VLCP" />
+		<Device name="GCT210VLOP" />
+		<Device name="GCT160VLCP" />
+		<Device name="GCT160VLOP" />
+		<Device name="GCT146VLCP" />
+		<Device name="GCT146VLOP" />
+    </Type>
+
+</System>

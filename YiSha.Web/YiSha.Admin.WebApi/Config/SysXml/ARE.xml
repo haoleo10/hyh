@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<System name="ARE" tzl="">
+	<Type name="探头表">
+		<DeviceType name="阀门" />
+	</Type>
+
+	<Type name="特征量表">
+		<DeviceType name="阀门">
+			<Device name="ARE051VL" tzl="ARE051VL" import="" />
+			<Device name="ARE052VL" tzl="ARE052VL" import="" />
+			<Device name="ARE053VL" tzl="ARE053VL" import="" />
+			<Device name="ARE054VL" tzl="ARE054VL" import="" />
+			<Device name="ARE031VL" tzl="ARE031VL" import="" />
+			<Device name="ARE043VL" tzl="ARE043VL" import="" />
+			<Device name="ARE064VL" tzl="ARE064VL" import="" />
+			<Device name="ARE242VL" tzl="ARE242VL" import="" />
+			<Device name="ARE055VL" tzl="ARE055VL" import="" />
+			<Device name="ARE056VL" tzl="ARE056VL" import="" />
+			<Device name="ARE057VL" tzl="ARE057VL" import="" />
+			<Device name="ARE058VL" tzl="ARE058VL" import="" />
+			<Device name="ARE032VL" tzl="ARE032VL" import="" />
+			<Device name="ARE044VL" tzl="ARE044VL" import="" />
+			<Device name="ARE066VL" tzl="ARE066VL" import="" />
+			<Device name="ARE243VL" tzl="ARE243VL" import="" />
+			<Device name="ARE059VL" tzl="ARE059VL" import="" />
+			<Device name="ARE060VL" tzl="ARE060VL" import="" />
+			<Device name="ARE061VL" tzl="ARE061VL" import="" />
+			<Device name="ARE062VL" tzl="ARE062VL" import="" />
+			<Device name="ARE063VL" tzl="ARE063VL" import="" />
+			<Device name="ARE033VL" tzl="ARE033VL" import="" />
+			<Device name="ARE045VL" tzl="ARE045VL" import="" />
+			<Device name="ARE065VL" tzl="ARE065VL" import="" />
+			<Device name="ARE067VL" tzl="ARE067VL" import="" />
+			<Device name="ARE068VL" tzl="ARE068VL" import="" />
+			<Device name="ARE244VL" tzl="ARE244VL" import="" />
+		</DeviceType>
+	</Type>
+
+		<Type name="第二层右侧_状态对比数据数据_不要改动">
+			<Device name="ARE051VLOP" />
+			<Device name="ARE051VLCP" />
+			<Device name="ARE052VLOP"  />
+			<Device name="ARE052VLCP"  />
+			<Device name="ARE053VLOP" />
+			<Device name="ARE053VLCP" />
+			<Device name="ARE054VLOP"/>
+			<Device name="ARE054VLCP"/>
+			<Device name="ARE031VLP" >
+			<Device name="ARE043VLOP" />
+			<Device name="ARE043VLCP" />
+			<Device name="ARE064VLOP" />
+			<Device name="ARE064VLCP" />
+			<Device name="ARE242VLP" />
+			<Device name="ARE055VLOP" />
+			<Device name="ARE055VLCP" />
+			<Device name="ARE056VLOP"  />
+			<Device name="ARE056VLCP"  />
+			<Device name="ARE057VLOP"  />
+			<Device name="ARE057VLCP"  />
+			<Device name="ARE058VLOP"  />
+			<Device name="ARE058VLCP"  />
+			<Device name="ARE032VLP" />
+			<Device name="ARE044VLOP" />
+			<Device name="ARE044VLCP" />
+			<Device name="ARE066VLOP"  />
+			<Device name="ARE066VLCP"  />
+			<Device name="ARE243VLP"  />
+			<Device name="ARE059VLOP"  />
+			<Device name="ARE059VLCP"  />
+			<Device name="ARE060VLOP"  />
+			<Device name="ARE060VLCP"  />
+			<Device name="ARE061VLOP"  />
+			<Device name="ARE061VLCP"  />
+			<Device name="ARE062VLOP"  />
+			<Device name="ARE062VLCP"  />
+			<Device name="ARE063VLOP"  />
+			<Device name="ARE063VLCP"  />
+			<Device name="ARE033VLP"  />
+			<Device name="ARE045VLOP"  />
+			<Device name="ARE045VLCP"  />
+			<Device name="ARE065VLOP"  />
+			<Device name="ARE065VLCP"  />
+			<Device name="ARE067VLOP"  />
+			<Device name="ARE067VLCP"  />
+			<Device name="ARE068VLOP" />
+			<Device name="ARE068VLCP" />
+			<Device name="ARE244VLP"  />
+       </Type>
+
+</System>

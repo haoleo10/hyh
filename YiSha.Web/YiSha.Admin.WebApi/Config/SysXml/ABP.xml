@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<System name="ABP" tzl="ABPTZLSTART">
+	<Type name="探头表">
+		<DeviceType name="换热器">
+			<Device name="ABP101RE">
+				<Probe name="ABP001SN" />
+				<Probe name="ABP002SN" />
+				<Probe name="ABP003SN" />
+				<Probe name="ABP027SN" />
+				<Probe name="ABP055SN" />
+				<Probe name="ABP059SN" />
+				<Probe name="ABP111MT" />
+				<Probe name="ABP001MT" />
+			</Device>
+			<Device name="ABP201RE">
+				<Probe name="ABP004SN" />
+				<Probe name="ABP005SN" />
+				<Probe name="ABP006SN" />
+				<Probe name="ABP028SN" />
+				<Probe name="ABP056SN" />
+				<Probe name="ABP060SN" />
+				<Probe name="ABP211MT" />
+				<Probe name="ABP002MT" />
+			</Device>
+			<Device name="ABP102RE">
+				<Probe name="ABP007SN" />
+				<Probe name="ABP008SN" />
+				<Probe name="ABP009SN" />
+				<Probe name="ABP029SN" />
+				<Probe name="ABP057SN" />
+				<Probe name="ABP061SN" />
+				<Probe name="ABP121MT" />
+				<Probe name="ABP003MT" />
+			</Device>
+			<Device name="ABP202RE">
+				<Probe name="ABP010SN" />
+				<Probe name="ABP011SN" />
+				<Probe name="ABP012SN" />
+				<Probe name="ABP030SN" />
+				<Probe name="ABP058SN" />
+				<Probe name="ABP062SN" />
+				<Probe name="ABP221MT" />
+				<Probe name="ABP004MT" />
+			</Device>
+			<Device name="ABP103RE">
+				<Probe name="ABP013SN" />
+				<Probe name="ABP014SN" />
+				<Probe name="ABP015SN" />
+				<Probe name="ABP031SN" />
+				<Probe name="ABP063SN" />
+				<Probe name="ABP065SN" />
+				<Probe name="ABP131MT" />
+				<Probe name="ABP005MT" />
+			</Device>
+			<Device name="ABP203RE">
+				<Probe name="ABP016SN" />
+				<Probe name="ABP017SN" />
+				<Probe name="ABP018SN" />
+				<Probe name="ABP032SN" />
+				<Probe name="ABP064SN" />
+				<Probe name="ABP066SN" />
+				<Probe name="ABP231MT" />
+				<Probe name="ABP232MP" />
+				<Probe name="ABP006MT" />
+			</Device>
+			<Device name="ABP301RE">
+				<Probe name="ABP019SN" />
+				<Probe name="ABP020SN" />
+				<Probe name="ABP033SN" />
+				<Probe name="ABP034SN" />
+				<Probe name="ABP053SN" />
+				<Probe name="ABP054SN" />
+				<Probe name="ABP001MP" />
+				<Probe name="ABP017MT" />
+				<Probe name="ABP007MT" />
+			</Device>
+			<Device name="ABP302RE">
+				<Probe name="ABP021SN" />
+				<Probe name="ABP022SN" />
+				<Probe name="ABP035SN" />
+				<Probe name="ABP036SN" />
+				<Probe name="ABP049SN" />
+				<Probe name="ABP050SN" />
+				<Probe name="ABP002MP" />
+				<Probe name="ABP018MT" />
+				<Probe name="ABP008MT" />
+				<Probe name="ABP311MT" />
+				<Probe name="ABP312MP" />
+			</Device>
+			<Device name="ABP401RE">
+				<Probe name="ABP023SN" />
+				<Probe name="ABP024SN" />
+				<Probe name="ABP037SN" />
+				<Probe name="ABP038SN" />
+				<Probe name="ABP039SN" />
+				<Probe name="ABP040SN" />
+				<Probe name="ABP047SN" />
+				<Probe name="ABP048SN" />
+				<Probe name="ABP003MP" />
+				<Probe name="ABP019MT" />
+				<Probe name="ABP009MT" />
+				<Probe name="ABP001MD" />
+			</Device>
+			<Device name="ABP402RE">
+				<Probe name="ABP025SN" />
+				<Probe name="ABP026SN" />
+				<Probe name="ABP041SN" />
+				<Probe name="ABP042SN" />
+				<Probe name="ABP043SN" />
+				<Probe name="ABP044SN" />
+				<Probe name="ABP045SN" />
+				<Probe name="ABP046SN" />
+				<Probe name="ABP004MP" />
+				<Probe name="ABP020MT" />
+				<Probe name="ABP010MT" />
+				<Probe name="ABP002MD" />
+				<Probe name="ABP412MP" />
+				<Probe name="ABP411MT" />
+			</Device>
+		</DeviceType>
+	</Type>
+
+	<Type name="特征量表">
+		<DeviceType name="换热器">
+			<Device name="ABP101RE" tzl="ABP101RE"></Device>
+			<Device name="ABP201RE" tzl="ABP201RE"></Device>
+			<Device name="ABP102RE" tzl="ABP102RE"></Device>
+			<Device name="ABP202RE" tzl="ABP202RE"></Device>
+			<Device name="ABP103RE" tzl="ABP103RE"></Device>
+			<Device name="ABP203RE" tzl="ABP203RE"></Device>
+			<Device name="ABP301RE" tzl="ABP301RE"></Device>
+			<Device name="ABP302RE" tzl="ABP302RE"></Device>
+			<Device name="ABP401RE" tzl="ABP401RE"></Device>
+			<Device name="ABP402RE" tzl="ABP402RE"></Device>
+		</DeviceType>
+		<DeviceType name="阀门" tzl ="H5ABPValveFeatImport">
+			<Device name="ABP006VL" tzl="ABP006VL" import="" />
+			<Device name="ABP008VL" tzl="ABP008VL" import="" />
+			<Device name="ABP011VL" tzl="ABP011VL" import="" />
+			<Device name="ABP110VL" tzl="ABP110VL" import="" />
+			<Device name="ABP210VL" tzl="ABP210VL" import="" />
+			<Device name="ABP310VL" tzl="ABP310VL" import="" />
+			<Device name="ABP101VL" tzl="ABP101VL" import="" />
+			<Device name="ABP201VL" tzl="ABP201VL" import="" />
+			<Device name="ABP301VL" tzl="ABP301VL" import="" />
+			<Device name="ABP102VL" tzl="ABP102VL" import="" />
+			<Device name="ABP202VL" tzl="ABP202VL" import="" />
+			<Device name="ABP302VL" tzl="ABP302VL" import="" />
+			<Device name="ABP401VL" tzl="ABP401VL" import="" />
+			<Device name="ABP501VL" tzl="ABP501VL" import="" />
+			<Device name="ABP402VL" tzl="ABP402VL" import="" />
+			<Device name="ABP502VL" tzl="ABP502VL" import="" />
+			<Device name="ABP403VL" tzl="ABP403VL" import="" />
+			<Device name="ABP503VL" tzl="ABP503VL" import="" />
+			<Device name="ABP402VV" tzl="ABP402VV" import="" />
+			<Device name="ABP502VV" tzl="ABP502VV" import="" />
+			<Device name="ABP404VV" tzl="ABP404VV" import="" />
+			<Device name="ABP504VV" tzl="ABP504VV" import="" />
+			<Device name="ABP415VV" tzl="ABP415VV" import="" />
+			<Device name="ABP420VV" tzl="ABP420VV" import="" />
+			<Device name="ABP425VV" tzl="ABP425VV" import="" />
+			<Device name="ABP510VV" tzl="ABP510VV" import="" />
+			<Device name="ABP515VV" tzl="ABP515VV" import="" />
+			<Device name="ABP520VV" tzl="ABP520VV" import="" />
+			<Device name="ABP525VV" tzl="ABP525VV" import="" />
+		</DeviceType>
+		<DeviceType name="逆止阀">
+			<Device name="ABP501VV" tzl="ABP501VV" import="" />
+			<Device name="ABP503VV" tzl="ABP503VV" import="" />
+			<Device name="ABP403VV" tzl="ABP403VV" import="" />
+		</DeviceType>
+	</Type>
+
+
+
+
+	<Type name="第二层右侧_状态对比数据数据_不要改动">
+		<Device name="ABP402VVP" />
+		<Device name="ABP502VVP" />
+		<Device name="ABP404VVP" />
+		<Device name="ABP504VVP" />
+		<Device name="ABP101VLOP" />
+		<Device name="ABP101VLCP" />
+		<Device name="ABP102VLOP" />
+		<Device name="ABP102VLCP" />
+		<Device name="ABP008VLOP" />
+		<Device name="ABP008VLCP" />
+		<Device name="ABP201VLOP" />
+		<Device name="ABP201VLCP" />
+		<Device name="ABP202VLOP" />
+		<Device name="ABP202VLCP" />
+		<Device name="ABP401VLOP" />
+		<Device name="ABP401VLCP" />
+		<Device name="ABP403VLOP" />
+		<Device name="ABP403VLCP" />
+		<Device name="ABP301VLOP" />
+		<Device name="ABP301VLCP" />
+		<Device name="ABP302VLOP" />
+		<Device name="ABP302VLCP" />
+		<Device name="ABP502VLOP" />
+		<Device name="ABP502VLCP" />
+		<Device name="ABP415VVOP" />
+		<Device name="ABP415VVCP" />
+		<Device name="ABP501VLOP" />
+		<Device name="ABP501VLCP" />
+		<Device name="ABP402VLOP" />
+		<Device name="ABP402VLCP" />
+		<Device name="ABP503VLOP" />
+		<Device name="ABP503VLCP" />
+		<Device name="ABP502VVOP1" />
+		<Device name="ABP502VVCP1" />
+		<Device name="ABP011VLOP" />
+		<Device name="ABP011VLCP" />
+		<Device name="ABP006VLOP" />
+		<Device name="ABP006VLCP" />
+		<Device name="ABP425VVOP" />
+		<Device name="ABP425VVCP" />
+		<Device name="ABP515VVOP" />
+		<Device name="ABP515VVCP" />
+		<Device name="ABP525VVOP" />
+		<Device name="ABP525VVCP" />
+		<Device name="ABP501VVCP" />
+		<Device name="ABP501VVOP" />
+		<Device name="ABP420VVOP" />
+		<Device name="ABP420VVCP" />
+		<Device name="ABP310VLOP" />
+		<Device name="ABP310VLCP" />
+		<Device name="ABP403VVCP" />
+		<Device name="ABP403VVOP" />
+		<Device name="ABP510VVOP" />
+		<Device name="ABP510VVCP" />
+		<Device name="ABP110VLOP" />
+		<Device name="ABP110VLCP" />
+		<Device name="ABP503VVCP" />
+		<Device name="ABP503VVOP" />
+		<Device name="ABP520VVOP" />
+		<Device name="ABP520VVCP" />
+		<Device name="ABP210VLOP" />
+		<Device name="ABP210VLCP" />
+	</Type>
+</System>
