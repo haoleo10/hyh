@@ -544,10 +544,11 @@ namespace YiSha.Admin.WebApi.Controllers
         {
             try
             {
-                // 切割路径，取倒数第二段：HYH_AA5_5ABP020SN
-                var lastPart = path.Split('.').Reverse().Skip(1).First();
-                // 按下划线切割，取最后一段就是编号
-                return lastPart.Split('_').Last();
+                // 切割路径，取倒数第二段作为测点编码（root.KNS.AA5.5GSS003VL_KCM_MON.value → 5GSS003VL_KCM_MON）。
+                // 不能按下划线截断：下划线是测点名的一部分（如 5GSS003VL_KCM_MON），
+                // 截断后页面只显示下划线后面的内容，且后缀相同的不同测点会编码撞车互相覆盖。
+                // XML 清单侧匹配由 SysXmlPointList.OrderOf 去掉开头机组号数字后比较（5GSS003VL_KCM_MON ↔ GSS003VL_KCM_MON）
+                return path.Split('.').Reverse().Skip(1).First();
             }
             catch
             {
