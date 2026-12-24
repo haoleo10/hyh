@@ -1,4 +1,7 @@
-﻿@using YiSha.Web.Code
+@using YiSha.Web.Code
+@using YiSha.Enum
+@using YiSha.Util
+@using YiSha.Util.Extension
 @{
     ViewData["Title"] = "ToParamCommentIndex";
     Layout = "~/Views/Shared/_Index.cshtml";
@@ -496,6 +499,13 @@
             </div>
             <div class="post-body" id="postBody">加载中...</div>
             <div class="post-body" id="postBody1"></div>
+            <div style="padding: 12px 24px; border-top: 1px solid #f0f0f0;">
+                <input id="attachmentFileInput" type="file" style="display:none" multiple onchange="onAttachmentSelected(this)" />
+                <button class="post-action-btn" onclick="document.getElementById('attachmentFileInput').click()">
+                    <span>📎</span>
+                    <span>上传附件</span>
+                </button>
+            </div>
             <div class="post-footer">
                 <div class="post-actions">
                   @*   <button class="post-action-btn" id="likePostBtn" onclick="likePost()">
@@ -595,14 +605,9 @@
                 const body = document.getElementById('postBody');
                 body.innerHTML = (res.Content || '暂无内容').replace(/\n/g, '<br>');
 
-                 var div = document.getElementById('postBody1');
-                // 清空原内容，追加图片
-                div.innerHTML = '';
-                var img = document.createElement('img');
-                img.src = res.ImageFile;
-                img.style.maxWidth = '100%';  // 自适应宽度
-                img.style.display = 'block';
-                div.appendChild(img);
+                // 渲染附件（图片直接显示，文档显示下载链接）
+                setPostAttachments(res.ImageFile);
+                renderPostAttachments();
            },
             error: function () {
                 console.error('数据加载失败');
@@ -660,6 +665,101 @@
         if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
         if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
         return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    // ========== 帖子附件相关函数 ==========
+    // 当前帖子的附件列表，多个附件在数据库中以 | 分隔存储，兼容老的 base64 单图数据
+    var postAttachments = [];
+
+    function setPostAttachments(imageFile) {
+        postAttachments = imageFile ? imageFile.split('|').filter(function (s) { return s; }) : [];
+    }
+
+    // 渲染帖子附件：图片直接显示，文档显示为下载链接
+    // 注意：文件是上传到 ApiSite（WebApi:5001）的 /Resource 下的，相对路径必须拼上 ApiSite 前缀才能访问
+    var apiSite = '@GlobalContext.SystemConfig.ApiSite';
+
+    function renderPostAttachments() {
+        var container = document.getElementById('postBody1');
+        container.innerHTML = '';
+        var docIndex = 0;
+        postAttachments.forEach(function (item, i) {
+            var fullUrl = item.charAt(0) === '/' ? apiSite + item : item;
+            var wrapper = document.createElement('div');
+            wrapper.style.margin = '4px 0';
+            if (item.indexOf('data:image') === 0 || /\.(jpg|jpeg|png|gif|bmp)(\?.*)?$/i.test(item)) {
+                var img = document.createElement('img');
+                img.src = fullUrl;
+                img.style.maxWidth = '100%';  // 自适应宽度
+                img.style.display = 'block';
+                wrapper.appendChild(img);
+            } else {
+                docIndex++;
+                var ext = item.indexOf('.') > -1 ? item.substring(item.lastIndexOf('.') + 1) : '';
+                var a = document.createElement('a');
+                a.href = fullUrl;
+                a.target = '_blank';
+                a.textContent = '📎 附件' + docIndex + (ext ? '（' + ext + '）' : '') + ' 点击下载';
+                wrapper.appendChild(a);
+            }
+            var del = document.createElement('a');
+            del.href = 'javascript:void(0)';
+            del.textContent = '删除';
+            del.style.cssText = 'font-size:12px;color:#ff4d4f;margin-left:8px;';
+            del.onclick = function () { removePostAttachment(i); };
+            wrapper.appendChild(del);
+            container.appendChild(wrapper);
+        });
+    }
+
+    // 附件列表变更后保存到当前帖子
+    function savePostAttachments() {
+        $.ajax({
+            url: '@Url.Content("~/ThreeDimensions‌Manage/param_Tieba/SaveAttachmentJson")',
+            type: 'POST',
+            data: { id: id, imageFile: postAttachments.join('|') },
+            success: function (obj) {
+                if (obj.Tag != 1) {
+                    ys.msgError(obj.Message);
+                }
+            },
+            error: function () {
+                ys.msgError('附件保存失败');
+            }
+        });
+    }
+
+    function removePostAttachment(index) {
+        postAttachments.splice(index, 1);
+        renderPostAttachments();
+        savePostAttachments();
+    }
+
+    function onAttachmentSelected(input) {
+        var files = input.files;
+        for (var i = 0; i < files.length; i++) {
+            uploadPostAttachment(files[i]);
+        }
+        input.value = '';
+    }
+
+    function uploadPostAttachment(file) {
+        var formdata = new FormData();
+        formdata.append("fileList", file);
+        ys.ajaxUploadFile({
+            url: '@GlobalContext.SystemConfig.ApiSite' + '/File/UploadFile?fileModule=@UploadFileType.Tieba.ParseToInt()',
+            data: formdata,
+            success: function (obj) {
+                if (obj.Tag == 1) {
+                    postAttachments.push(obj.Data);
+                    renderPostAttachments();
+                    savePostAttachments();
+                }
+                else {
+                    ys.msgError(obj.Message);
+                }
+            }
+        });
     }
 
     function getUsernameById(userId) {
@@ -763,7 +863,7 @@
             Username: currentUsername,
             userLevel: 1,
             Content: content,
-            BaseCreateTime: new Date().toISOString().replace('T', ' ').substring(0, 19),
+            BaseCreateTime: ys.formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss'),
             Like_count: 0,
             Status: 1,
             Parent_id: 0,
@@ -811,7 +911,7 @@
             username:"",
             UserLevel: 1,
             Content: content,
-            BaseCreateTime: new Date().toISOString().replace('T', ' ').substring(0, 19),
+            BaseCreateTime: ys.formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss'),
             Like_count: 0,
             Status: 1,
             Parent_id: parentId,

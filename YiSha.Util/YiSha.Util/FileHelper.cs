@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Web;
 using System.Text;
@@ -82,6 +82,17 @@ namespace YiSha.Util
                         return obj;
                     }
                     dirModule = UploadFileType.News.ToString();
+                    break;
+
+                case (int)UploadFileType.Tieba:
+                    // 贴吧附件：图片和文档均可，不限制文件大小
+                    objCheck = CheckFileExtension(Path.GetExtension(file.FileName), ".jpg|.jpeg|.gif|.png|.bmp|.doc|.docx|.xls|.xlsx|.ppt|.pptx|.pdf|.txt|.csv|.zip|.rar");
+                    if (objCheck.Tag != 1)
+                    {
+                        obj.Message = objCheck.Message;
+                        return obj;
+                    }
+                    dirModule = UploadFileType.Tieba.ToString();
                     break;
 
                 case (int)UploadFileType.Import:

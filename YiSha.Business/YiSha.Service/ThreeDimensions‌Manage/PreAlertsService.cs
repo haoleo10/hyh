@@ -28,11 +28,26 @@ namespace YiSha.Service.ThreeDimensions‌Manage
             return list.OrderByDescending(t => t.BaseCreateTime).ToList();
         }
 
-        public async Task<List<PreAlertsEntity>> GetPageList(ListParamAlertsListParam param, Pagination pagination, string AlarmLayer, string SYS)
+        public async Task<List<PreAlertsEntity>> GetPageList(ListParamAlertsListParam param, Pagination pagination, string AlarmLayer, string SYS, long? sinceId = null)
         {
             var expression = ListFilter(param, AlarmLayer, SYS);
+            // sinceId：页面打开时的水位线，只返回之后新写入的预报警（打开前的一律不显示）
+            if (sinceId.HasValue)
+            {
+                expression = expression.And(t => t.Id > sinceId.Value);
+            }
             var list = await this.BaseRepository().FindList(expression, pagination);
             return list.ToList();
+        }
+
+        /// <summary>
+        /// 取当前预报警表中最大 Id，作为页面打开时的时间水位线（Id 自增，等价于"当前时间戳"）
+        /// </summary>
+        public async Task<long> GetMaxId()
+        {
+            var expression = LinqExtensions.True<PreAlertsEntity>();
+            var list = await this.BaseRepository().FindList(expression, new Pagination { PageIndex = 1, PageSize = 1 });
+            return list.FirstOrDefault()?.Id ?? 0;
         }
 
         public async Task<PreAlertsEntity> GetEntity(long id)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
@@ -138,7 +138,7 @@ namespace YiSha.Service.ThreeDimensions‌Manage
             paramCommentEntity.User_id = operatorInfo.UserId;     //当前用户的用户Id
             paramCommentEntity.Username = operatorInfo.UserName;  //当前用户的用户名
             paramCommentEntity.Content = entity.Content;          //内容
-            paramCommentEntity.BaseCreateTime = entity.BaseCreateTime;  //创建时间
+            paramCommentEntity.BaseCreateTime = DateTime.Now;  //创建时间（取服务器当前时间，不信任前端传值，避免时区偏差）
             paramCommentEntity.Like_count= entity.Like_count;     //点赞数
             paramCommentEntity.Status=entity.Status;               //状态
             paramCommentEntity.Parent_id = entity.Parent_id;        //上级评论ID

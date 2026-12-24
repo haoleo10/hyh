@@ -49,11 +49,24 @@
     }
 
     $(function () {
-        initGrid();
+        // 页面打开时先取当前预报警表中最大 Id 作为水位线：只显示打开之后新写入的预报警，历史记录不显示
+        $.ajax({
+            url: '@Url.Content("~/ThreeDimensions‌Manage/PreAlerts/GetMaxIdJson")',
+            type: 'GET',
+            dataType: 'json',
+            complete: function (res) {
+                var obj = res.responseJSON;
+                if (obj && obj.Tag == 1) {
+                    sinceId = obj.Data || 0;
+                }
+                initGrid();
+            }
+        });
     });
 
     var gridTimer = null;
     var thresholdMap = {};
+    var sinceId = 0;
 
     function initGrid() {
         $('#gridTable').ysTable({
@@ -110,6 +123,7 @@
         $.ajax({
             url: queryUrl,
             type: 'GET',
+            data: { sinceId: sinceId },
             dataType: 'json',
             success: function (res) {
                 // API 返回的是 res.Data，不是 res.rows

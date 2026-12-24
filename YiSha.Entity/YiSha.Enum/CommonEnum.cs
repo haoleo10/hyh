@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -50,6 +50,9 @@ namespace YiSha.Enum
 
         [Description("新闻图片")]
         News = 2,
+
+        [Description("贴吧附件")]
+        Tieba = 3,
 
         [Description("导入的文件")]
         Import = 10

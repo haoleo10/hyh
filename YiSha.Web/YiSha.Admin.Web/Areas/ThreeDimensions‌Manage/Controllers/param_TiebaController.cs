@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
@@ -66,10 +66,17 @@ namespace YiSha.Admin.Web.Areas.ThreeDimensions‌Manage.Controllers
 
         #region 提交数据
 
-        [HttpPost]     
+        [HttpPost]
         public async Task<ActionResult> SaveFormJson(param_TiebaEntity entity)
         {
             TData<string> obj = await param_TiebaBLL.SaveForm(entity);
+            return Json(obj);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> SaveAttachmentJson(long id, string imageFile)
+        {
+            TData obj = await param_TiebaBLL.SaveAttachment(id, imageFile);
             return Json(obj);
         }
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -66,6 +66,15 @@ namespace YiSha.Business.ThreeDimensions‌Manage
             TData obj = new TData();
             await param_TiebaService.DeleteForm(ids);
             obj.Tag = 1;
+            return obj;
+        }
+
+        public async Task<TData> SaveAttachment(long id, string imageFile)
+        {
+            TData obj = new TData();
+            await param_TiebaService.SaveAttachment(id, imageFile);
+            obj.Tag = 1;
+            obj.Message = "附件保存成功";
             return obj;
         }
         #endregion

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -18,6 +18,7 @@ namespace YiSha.Admin.WebApi.Controllers
     {
         #region 上传单个文件
         [HttpPost]
+        [DisableRequestSizeLimit]
         public async Task<TData<string>> UploadFile(int fileModule, IFormCollection fileList)
         {
             TData<string> obj = await FileHelper.UploadFile(fileModule, fileList.Files);

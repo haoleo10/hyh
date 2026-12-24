@@ -101,6 +101,21 @@ namespace YiSha.Service.ThreeDimensions‌Manage
             long[] idArr = TextHelper.SplitToArray<long>(ids, ',');
             await this.BaseRepository().Delete<param_TiebaEntity>(idArr);
         }
+
+        /// <summary>
+        /// 只更新帖子的附件字段（评论页面上传附件用，避免整体更新覆盖其他字段）
+        /// </summary>
+        public async Task SaveAttachment(long id, string imageFile)
+        {
+            param_TiebaEntity entity = await this.BaseRepository().FindEntity<param_TiebaEntity>(id);
+            if (entity == null)
+            {
+                throw new Exception("帖子不存在");
+            }
+            entity.ImageFile = imageFile;
+            await entity.Modify();
+            await this.BaseRepository().Update(entity);
+        }
         #endregion
 
         #region 私有方法

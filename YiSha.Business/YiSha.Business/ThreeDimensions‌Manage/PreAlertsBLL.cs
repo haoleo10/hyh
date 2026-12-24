@@ -29,11 +29,19 @@ namespace YiSha.Business.ThreeDimensions‌Manage
             return obj;
         }
 
-        public async Task<TData<List<PreAlertsEntity>>> GetPageList(ListParamAlertsListParam param, Pagination pagination, string AlarmLayer, string SYS)
+        public async Task<TData<List<PreAlertsEntity>>> GetPageList(ListParamAlertsListParam param, Pagination pagination, string AlarmLayer, string SYS, long? sinceId = null)
         {
             TData<List<PreAlertsEntity>> obj = new TData<List<PreAlertsEntity>>();
-            obj.Data = await preAlertsService.GetPageList(param, pagination, AlarmLayer, SYS);
+            obj.Data = await preAlertsService.GetPageList(param, pagination, AlarmLayer, SYS, sinceId);
             obj.Total = pagination.TotalCount;
+            obj.Tag = 1;
+            return obj;
+        }
+
+        public async Task<TData<long>> GetMaxId()
+        {
+            TData<long> obj = new TData<long>();
+            obj.Data = await preAlertsService.GetMaxId();
             obj.Tag = 1;
             return obj;
         }

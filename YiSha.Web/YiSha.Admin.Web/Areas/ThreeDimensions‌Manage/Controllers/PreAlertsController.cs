@@ -39,9 +39,16 @@ namespace YiSha.Admin.Web.Areas.ThreeDimensions‌Manage.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult> GetPageListJson(ListParamAlertsListParam param, Pagination pagination, string AlarmLayer, string SYS)
+        public async Task<ActionResult> GetPageListJson(ListParamAlertsListParam param, Pagination pagination, string AlarmLayer, string SYS, long? sinceId = null)
         {
-            TData<List<PreAlertsEntity>> obj = await preAlertsBLL.GetPageList(param, pagination, AlarmLayer, SYS);
+            TData<List<PreAlertsEntity>> obj = await preAlertsBLL.GetPageList(param, pagination, AlarmLayer, SYS, sinceId);
+            return Json(obj);
+        }
+
+        [HttpGet]
+        public async Task<ActionResult> GetMaxIdJson()
+        {
+            TData<long> obj = await preAlertsBLL.GetMaxId();
             return Json(obj);
         }
 
